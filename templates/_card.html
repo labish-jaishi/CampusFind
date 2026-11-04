@@ -1,0 +1,8 @@
+<a class="card" href="{{ url_for('item_detail', item_id=it.id) }}">
+  {% if it.photo %}<img src="{{ url_for('static', filename='uploads/' + it.photo) }}" alt="">{% endif %}
+  <div class="card-body">
+    <span class="tag {{ it.kind }}">{{ it.kind }}</span> <span class="tag st-{{ it.status }}">{{ it.status }}</span>
+    <h3>{{ it.title }}</h3>
+    <p class="muted">{{ it.category }} · {{ it.location }} · {{ it.event_date }}</p>
+  </div>
+</a>

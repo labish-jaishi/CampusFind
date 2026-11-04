@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CampusFind{% endblock %} · CampusFind</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="{{ url_for('index') }}">Campus<span>Find</span></a>
+  <nav>
+    <a href="{{ url_for('items') }}">Browse</a>
+    {% if g.user %}
+      <a href="{{ url_for('report', kind='lost') }}">Report lost</a>
+      <a href="{{ url_for('report', kind='found') }}">Report found</a>
+      <a href="{{ url_for('my_activity') }}">My activity</a>
+      {% if g.user.role == 'admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
+      <a href="{{ url_for('logout') }}">Logout ({{ g.user.name.split()[0] }})</a>
+    {% else %}
+      <a href="{{ url_for('login') }}">Login</a>
+      <a class="btn" href="{{ url_for('register') }}">Sign up</a>
+    {% endif %}
+  </nav>
+</header>
+<main>
+  {% for category, msg in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ category }}">{{ msg }}</div>
+  {% endfor %}
+  {% block content %}{% endblock %}
+</main>
+<footer>CampusFind · CMR Institute of Technology · B.E. AI &amp; ML Community Project</footer>
+</body>
+</html>

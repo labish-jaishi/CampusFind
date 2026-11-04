@@ -1,0 +1,11 @@
+# Viva prep: be ready to explain your part
+
+**Everyone:** What problem does CampusFind solve? Walk through report → match → claim → return. Why Flask + SQLite? Why must humans confirm matches?
+
+**Labish (backend + matching):** `app.py` routes and decorators (`login_required`, `admin_required`); app-factory pattern; how `rank_matches` works (TF-IDF → vectors → cosine similarity); why title is repeated, why a threshold, why metadata filters first; why matching is shown only to the reporter/admin.
+
+**Gyandip (frontend):** Jinja templates (`base.html` inheritance, `_card.html` include); forms and client-side `required`/`max` date; search/filter form; how private details are hidden in `item_detail.html` with `can_see_private`.
+
+**Aejaz (database, testing, docs):** the 4 tables and foreign keys in `db.py`; why `CHECK` constraints and parameterised queries; what each test file covers; how `evaluate.py` computes Top-1/Top-3 and why the result is only a sanity check; the testing and timeline sections of `REVIEW2_PROGRESS.md`.
+
+**Likely questions:** What if two descriptions use different words (synonyms)? → limitation of TF-IDF; future: embeddings. How do you stop false claims? → private proof + admin review. Is it secure? → hashed passwords, parameterised SQL, upload checks; CSRF still missing. What would you do with more time? → image similarity, email alerts, deployment.

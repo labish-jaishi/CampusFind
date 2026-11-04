@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Browse{% endblock %}
+{% block content %}
+<h2>Browse reports</h2>
+<form class="filters" method="get">
+  <input name="q" value="{{ q }}" placeholder="Search title, description, location">
+  <select name="kind"><option value="">Lost &amp; found</option>
+    <option value="lost" {{ 'selected' if kind=='lost' }}>Lost</option><option value="found" {{ 'selected' if kind=='found' }}>Found</option></select>
+  <select name="category"><option value="">All categories</option>
+    {% for c in categories %}<option {{ 'selected' if c==category }}>{{ c }}</option>{% endfor %}</select>
+  <select name="status"><option value="">Any status</option>
+    {% for s in ['open','claimed','returned'] %}<option {{ 'selected' if s==status }}>{{ s }}</option>{% endfor %}</select>
+  <button class="btn">Filter</button>
+</form>
+<div class="grid">{% for it in items %}{% include "_card.html" %}{% else %}<p class="muted">No matching reports.</p>{% endfor %}</div>
+{% endblock %}

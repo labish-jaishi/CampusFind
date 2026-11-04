@@ -1,0 +1,22 @@
+[
+ {"lost": ["Black leather wallet", "Small black leather wallet lost near the library, has some cards inside.", "Library"],
+  "found": ["Black wallet", "Black leather wallet found by the library entrance.", "Library entrance"]},
+ {"lost": ["Blue steel water bottle", "Blue Milton steel water bottle with a dent, left in the canteen.", "Canteen"],
+  "found": ["Steel bottle", "Blue metal flask found on a canteen table, small dent on the side.", "Canteen"]},
+ {"lost": ["Casio scientific calculator", "Casio fx-991 scientific calculator lost after the exam in block B.", "Block B"],
+  "found": ["Calculator", "Found a Casio scientific calculator in a classroom of block B.", "Block B classroom"]},
+ {"lost": ["White wireless earbuds", "White wireless earbuds case lost in the hostel common room.", "Hostel common room"],
+  "found": ["Earbuds case", "White earbuds charging case found on the sofa in the hostel common room.", "Hostel common room"]},
+ {"lost": ["College ID card", "Student ID card with a blue lanyard, lost near the main gate.", "Main gate"],
+  "found": ["ID card with lanyard", "Student ID card on a blue lanyard found at the main gate.", "Main gate"]},
+ {"lost": ["Red umbrella", "Red folding umbrella left in the seminar hall.", "Seminar hall"],
+  "found": ["Folding umbrella", "Red foldable umbrella found in the seminar hall after the event.", "Seminar hall"]},
+ {"lost": ["Bike keys", "Bunch of keys with a Honda keychain lost in the parking area.", "Parking"],
+  "found": ["Keys with keychain", "Set of keys with a Honda keychain found near the parking lot.", "Parking"]},
+ {"lost": ["Laptop charger", "Black Dell laptop charger lost in computer lab 2.", "Computer lab 2"],
+  "found": ["Dell charger", "Dell laptop charger, black, found in the computer lab.", "Computer lab"]},
+ {"lost": ["Physics notebook", "Green spiral physics notebook lost in the library reading room.", "Library"],
+  "found": ["Green notebook", "Spiral notebook with a green cover found in the library reading hall.", "Library reading hall"]},
+ {"lost": ["Spectacles", "Black rectangular frame spectacles in a brown case lost in the canteen.", "Canteen"],
+  "found": ["Glasses in brown case", "Black frame glasses in a brown case found in the canteen.", "Canteen"]}
+]

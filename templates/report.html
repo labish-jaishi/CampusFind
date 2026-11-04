@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Report {{ kind }}{% endblock %}
+{% block content %}
+<h2>Report a {{ kind }} item</h2>
+<form class="panel form" method="post" enctype="multipart/form-data">
+  <label>Item name<input name="title" value="{{ form.get('title','') }}" required></label>
+  <label>Description (colour, brand, size, condition)<textarea name="description" rows="3" required>{{ form.get('description','') }}</textarea></label>
+  <label>Category<select name="category" required><option value="">Choose…</option>
+    {% for c in categories %}<option {{ 'selected' if c==form.get('category') }}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Location<input name="location" value="{{ form.get('location','') }}" placeholder="e.g. Library entrance" required></label>
+  <label>Date {{ kind }}<input type="date" name="event_date" max="{{ today }}" value="{{ form.get('event_date', today) }}" required></label>
+  <label>Private details <small>(never shown publicly; used to verify ownership)</small>
+    <textarea name="private_details" rows="2">{{ form.get('private_details','') }}</textarea></label>
+  <label>Photo (optional)<input type="file" name="photo" accept="image/png,image/jpeg,image/webp"></label>
+  <button class="btn">Submit report</button>
+</form>
+{% endblock %}
