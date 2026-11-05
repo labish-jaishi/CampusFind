@@ -21,11 +21,12 @@ Small modules with one job each (routes / database / matcher), app-factory patte
 | Public listings could leak details used to verify ownership | Separate `private_details` / claim `proof` fields, shown only to the reporter and admins; covered by tests |
 | TF-IDF on a very small corpus gives weak IDF values | Title repeated for weight, bigrams, stop-word removal, similarity threshold, and metadata filters (category, open status, found-date not before lost-date) before ranking |
 | False matches / false claims | Matcher only ranks; ownership needs claim proof and admin approval |
+| Forged form submissions (CSRF) | Per-session token required on every POST; test confirms requests without it are rejected |
 | Unsafe file uploads | Extension allow-list, random filenames, 4 MB limit |
 | Two people claiming one item | One pending claim per user per item; approving one auto-rejects the rest |
 
 ## 5. Testing approach and preliminary results
-- **Automated tests (pytest, 17):** matcher ranking/threshold/edge cases; registration and login; report validation (future date, short fields, bad category, bad upload type); search filters; privacy of private details; full claim → approve → returned flow; admin access control (403 for non-admins).
+- **Automated tests (pytest, 19):** matcher ranking/threshold/edge cases; registration and login; report validation (future date, short fields, bad category, bad upload type); search filters; privacy of private details; full claim → approve → returned flow; admin access control (403 for non-admins); CSRF rejection; security headers.
 - **Matcher evaluation:** 10 hand-written lost/found pairs, each lost report ranked against all 10 found reports (no category filter). Result on this set: **Top-1 100%, Top-3 100%**.
 - **Honest caveat:** the pairs were written by the team with overlapping wording, so this is an optimistic sanity check, not a real accuracy claim. Next step: collect harder real descriptions (different wording, vague text) and re-measure.
 - **Still to do:** usability feedback from a small group of test users (planned in Review 1).
@@ -35,7 +36,7 @@ Small modules with one job each (routes / database / matcher), app-factory patte
 |---|---|
 | Review 2: core website, database, reporting workflow | **Done** |
 | Review 3: matching, testing, refinements, documentation | Matching and first tests **pulled forward**; documentation started |
-| Remaining for Review 3 / exhibitions | Harder evaluation data, usability feedback, CSRF protection, optional email notifications and image similarity, deployment |
+| Remaining for Review 3 / exhibitions | Harder evaluation data, usability feedback, optional email notifications and image similarity, deployment |
 
 Adjustment: matching moved earlier because it was needed to demonstrate the claim workflow; image similarity stays optional.
 

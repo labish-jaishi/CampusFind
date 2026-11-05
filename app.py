@@ -17,10 +17,20 @@ CATEGORIES = ["Wallet / Cards", "Electronics", "Books / Stationery", "Bottle / L
 ALLOWED_EXT = {"png", "jpg", "jpeg", "webp"}
 
 
+def _persistent_key(folder):
+    """Random secret key created once and kept in the (git-ignored) instance folder."""
+    path = os.path.join(folder, "secret.key")
+    if not os.path.exists(path):
+        with open(path, "w") as fh:
+            fh.write(secrets.token_hex(32))
+    return open(path).read().strip()
+
+
 def create_app(config=None):
     app = Flask(__name__)
     app.config.update(
-        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-me"),
+        SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_HTTPONLY=True,
         DATABASE=os.path.join(app.instance_path, "campusfind.db"),
         UPLOAD_FOLDER=os.path.join(app.static_folder, "uploads"),
         MAX_CONTENT_LENGTH=4 * 1024 * 1024,  # 4 MB uploads
@@ -28,8 +38,36 @@ def create_app(config=None):
     if config:
         app.config.update(config)
     os.makedirs(app.instance_path, exist_ok=True)
+    if not app.config.get("SECRET_KEY"):
+        app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or _persistent_key(app.instance_path)
     os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
     db.init_app(app)
+
+    # ---------- security ----------
+    def csrf_token():
+        if "csrf" not in session:
+            session["csrf"] = secrets.token_hex(16)
+        return session["csrf"]
+
+    app.jinja_env.globals["csrf_token"] = csrf_token
+
+    @app.before_request
+    def check_csrf():
+        if request.method == "POST" and app.config.get("CSRF_ENABLED", True):
+            sent = request.form.get("csrf_token", "").encode()
+            expected = session.get("csrf", "").encode()
+            if not expected or not secrets.compare_digest(sent, expected):
+                abort(400, "Invalid or missing security token. Reload the page and try again.")
+
+    @app.after_request
+    def security_headers(resp):
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["X-Frame-Options"] = "DENY"
+        resp.headers["Referrer-Policy"] = "same-origin"
+        resp.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' data:; script-src 'self'; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com")
+        return resp
 
     # ---------- helpers ----------
     @app.before_request

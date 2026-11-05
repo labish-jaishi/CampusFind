@@ -27,7 +27,7 @@
   {% if my_claim and my_claim.status == 'pending' %}
     <p class="flash ok">Your claim is pending admin review.</p>
   {% else %}
-  <form class="panel" method="post" action="{{ url_for('claim', item_id=item.id) }}">
+  <form class="panel" method="post" action="{{ url_for('claim', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <h3>Is this yours?</h3>
     <label>Private proof of ownership (colour, marks, contents, serial number…)
       <textarea name="proof" rows="3" required></textarea></label>

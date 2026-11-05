@@ -13,7 +13,7 @@ from app import create_app  # noqa: E402
 @pytest.fixture
 def app(tmp_path):
     app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "t.db"),
-                      "UPLOAD_FOLDER": str(tmp_path / "up"), "SECRET_KEY": "test"})
+                      "UPLOAD_FOLDER": str(tmp_path / "up"), "SECRET_KEY": "test", "CSRF_ENABLED": False})
     with app.app_context():
         db.get_db().execute("INSERT INTO users (name,email,password_hash,role) VALUES (?,?,?,?)",
                             ("Admin", "admin@t.com", generate_password_hash("adminpw"), "admin"))

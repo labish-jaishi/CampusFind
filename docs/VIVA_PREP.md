@@ -8,4 +8,4 @@
 
 **Aejaz (database, testing, docs):** the 4 tables and foreign keys in `db.py`; why `CHECK` constraints and parameterised queries; what each test file covers; how `evaluate.py` computes Top-1/Top-3 and why the result is only a sanity check; the testing and timeline sections of `REVIEW2_PROGRESS.md`.
 
-**Likely questions:** What if two descriptions use different words (synonyms)? → limitation of TF-IDF; future: embeddings. How do you stop false claims? → private proof + admin review. Is it secure? → hashed passwords, parameterised SQL, upload checks; CSRF still missing. What would you do with more time? → image similarity, email alerts, deployment.
+**Likely questions:** What if two descriptions use different words (synonyms)? → limitation of TF-IDF; future: embeddings. How do you stop false claims? → private proof + admin review. Is it secure? → hashed passwords, parameterised SQL, upload checks; CSRF tokens, security headers and a random secret key are in place; rate-limiting and HTTPS are not. What would you do with more time? → image similarity, email alerts, deployment.

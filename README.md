@@ -1,6 +1,5 @@
 # CampusFind
-**An AI-Powered Smart Lost-and-Found Management System for Educational Institutions**
-VTU B.E. AI & ML (3rd sem) Community Project · CMR Institute of Technology, Bengaluru
+**An AI-powered smart lost-and-found system for campuses**
 
 | Team member | USN | Focus |
 |---|---|---|
@@ -8,7 +7,7 @@ VTU B.E. AI & ML (3rd sem) Community Project · CMR Institute of Technology, Ben
 | Gyandip Shah | 1CR25AI036 | Frontend, UI pages, forms, usability |
 | Aejaz Ahmad Khan | 1AILAT004 | Database, testing, documentation, demo |
 
-## What works (Review 2 prototype)
+## What works (current prototype)
 - Sign up / log in (hashed passwords, sessions), roles: user and admin
 - Report **lost** or **found** items with validation and optional photo upload
 - Browse, search and filter by keyword, kind, category, status
@@ -28,7 +27,7 @@ Set `SECRET_KEY` in the environment for anything beyond a demo.
 
 ## Run tests and matcher evaluation
 ```bash
-python -m pytest -q                  # 17 tests
+python -m pytest -q                  # 19 tests
 python evaluation/evaluate.py        # top-1 / top-3 accuracy on labeled sample pairs
 ```
 
@@ -44,8 +43,11 @@ evaluation/     Labeled lost/found pairs + evaluate.py
 docs/           Review decks and progress documentation
 ```
 
+## Security
+CSRF tokens on every form, hashed passwords, parameterised SQL, random persistent secret key, HttpOnly + SameSite cookies, strict security headers (CSP, nosniff, frame deny), upload allow-list and size limit, role checks on admin routes.
+
 ## Privacy design
 Public pages never show `private_details` or claim proof. Those are visible only to the reporter and admins. The matcher suggests candidates; humans (claim proof + admin review) decide ownership.
 
 ## Known limitations / planned work
-No CSRF tokens yet; no email notifications; no image similarity; SQLite and the Flask dev server are for prototype use only; match quality has only been measured on a small hand-written set. See `docs/REVIEW2_PROGRESS.md`.
+No email notifications; no image similarity; SQLite and the Flask dev server are for prototype use only; match quality has only been measured on a small hand-written set. See `docs/REVIEW2_PROGRESS.md`.

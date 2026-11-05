@@ -2,7 +2,7 @@
 {% block title %}Report {{ kind }}{% endblock %}
 {% block content %}
 <h2>Report a {{ kind }} item</h2>
-<form class="panel form" method="post" enctype="multipart/form-data">
+<form class="panel form" method="post" enctype="multipart/form-data"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Item name<input name="title" value="{{ form.get('title','') }}" required></label>
   <label>Description (colour, brand, size, condition)<textarea name="description" rows="3" required>{{ form.get('description','') }}</textarea></label>
   <label>Category<select name="category" required><option value="">Choose…</option>

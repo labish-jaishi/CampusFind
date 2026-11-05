@@ -115,3 +115,21 @@ def test_missing_item_404(client):
     assert client.get("/items/999").status_code == 404
     signup(client)
     assert client.get("/report/other").status_code == 404
+
+
+def test_csrf_blocks_post_without_token(tmp_path):
+    import re
+    from app import create_app
+    app = create_app({"TESTING": True, "DATABASE": str(tmp_path / "c.db"), "UPLOAD_FOLDER": str(tmp_path / "u"), "SECRET_KEY": "k"})
+    c = app.test_client()
+    assert c.post("/register", data={"name": "Asha Rao", "email": "a@t.com", "password": "secret1"}).status_code == 400
+    page = c.get("/register").data.decode()
+    token = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+    r = c.post("/register", data={"name": "Asha Rao", "email": "a@t.com", "password": "secret1", "csrf_token": token})
+    assert r.status_code == 302
+
+
+def test_security_headers_present(client):
+    h = client.get("/").headers
+    assert h["X-Content-Type-Options"] == "nosniff" and h["X-Frame-Options"] == "DENY"
+    assert "default-src 'self'" in h["Content-Security-Policy"]
