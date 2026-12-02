@@ -11,7 +11,8 @@
 - Sign up / log in (hashed passwords, sessions), roles: user and admin
 - Report **lost** or **found** items with validation and optional photo upload
 - Browse, search and filter by keyword, kind, category, status
-- **Smart matching**: TF-IDF + cosine similarity ranks possible matches (shown only to the reporter and admins)
+- **Smart matching**: hybrid TF-IDF (word + character n-gram) similarity with a campus synonym list ranks possible matches (shown only to the reporter and admins)
+- **Match alerts**: both owners are notified in-app when a strong match is reported
 - **Private claims**: claimant submits private proof; admin compares it with the finder's private details
 - Admin dashboard: approve/reject claims, mark returned, delete reports; status history on every item
 
@@ -27,15 +28,16 @@ Set `SECRET_KEY` in the environment for anything beyond a demo.
 
 ## Run tests and matcher evaluation
 ```bash
-python -m pytest -q                  # 19 tests
-python evaluation/evaluate.py        # top-1 / top-3 accuracy on labeled sample pairs
+python -m pytest -q                  # 26 tests
+python evaluation/evaluate.py        # baseline vs final matcher on two labeled datasets
 ```
 
 ## Project structure
 ```
 app.py          Flask app factory, routes, validation, access control
 db.py           SQLite schema + per-request connection + status log
-matcher.py      TF-IDF / cosine-similarity ranking (the AI component)
+matcher.py      Hybrid TF-IDF ranking + synonym normalisation (the AI component)
+matching_service.py  Candidate search with metadata filters; match alerts
 seed.py         Labeled SAMPLE data for demos
 templates/      Jinja2 pages        static/  CSS and uploads
 tests/          pytest suites (matcher, app workflows, evaluation)
@@ -44,10 +46,13 @@ docs/           Review decks and progress documentation
 ```
 
 ## Security
-CSRF tokens on every form, hashed passwords, parameterised SQL, random persistent secret key, HttpOnly + SameSite cookies, strict security headers (CSP, nosniff, frame deny), upload allow-list and size limit, role checks on admin routes.
+CSRF tokens on every form, hashed passwords, login rate limiting, parameterised SQL, random persistent secret key, HttpOnly + SameSite cookies, strict security headers (CSP, nosniff, frame deny), upload allow-list and size limit, role checks on admin routes.
 
 ## Privacy design
 Public pages never show `private_details` or claim proof. Those are visible only to the reporter and admins. The matcher suggests candidates; humans (claim proof + admin review) decide ownership.
 
-## Known limitations / planned work
-No email notifications; no image similarity; SQLite and the Flask dev server are for prototype use only; match quality has only been measured on a small hand-written set. See `docs/REVIEW2_PROGRESS.md`.
+## Documentation
+`docs/FINAL_REPORT.md` (report, results, limitations), `docs/USER_MANUAL.md`, `docs/REVIEW2_PROGRESS.md`, `docs/VIVA_PREP.md`.
+
+## Known limitations
+Text-only matching (no image similarity), fixed synonym list, in-app alerts only, SQLite + development server for prototype use, and matching evaluated only on small team-written datasets. See `docs/FINAL_REPORT.md`.

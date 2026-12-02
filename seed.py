@@ -7,6 +7,7 @@ from werkzeug.security import generate_password_hash
 
 import db
 from app import create_app
+from matching_service import notify_matches
 
 app = create_app()
 today = date.today()
@@ -41,5 +42,7 @@ with app.app_context():
         cur = conn.execute("INSERT INTO items (kind,title,description,category,location,event_date,private_details,user_id) "
                            "VALUES (?,?,?,?,?,?,?,?)", (kind, title, desc, cat, loc, dt, priv, uid))
         db.log_status(cur.lastrowid, "Sample record (seed data)")
+    for (item_id,) in conn.execute("SELECT id FROM items WHERE kind = 'lost'").fetchall():
+        notify_matches(conn, item_id)
     conn.commit()
 print("Seeded sample data. Run: flask --app app run --debug")

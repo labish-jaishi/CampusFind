@@ -1,6 +1,7 @@
 """CampusFind - AI-powered lost-and-found for campuses (Flask + SQLite + TF-IDF)."""
 import os
 import secrets
+import time
 from datetime import date, datetime
 from functools import wraps
 
@@ -10,7 +11,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 import db
-from matcher import rank_matches
+from matching_service import candidate_matches, notify_matches
 
 CATEGORIES = ["Wallet / Cards", "Electronics", "Books / Stationery", "Bottle / Lunchbox",
               "Keys", "ID card", "Clothing / Accessories", "Spectacles", "Other"]
@@ -114,7 +115,20 @@ def create_app(config=None):
     def can_see_private(item):
         return g.user is not None and (g.user["role"] == "admin" or g.user["id"] == item["user_id"])
 
-    app.jinja_env.globals.update(can_see_private=can_see_private, categories=CATEGORIES)
+    def unread_count():
+        if g.user is None:
+            return 0
+        return db.get_db().execute("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0",
+                                   (g.user["id"],)).fetchone()[0]
+
+    app.jinja_env.globals.update(can_see_private=can_see_private, categories=CATEGORIES, unread_count=unread_count)
+    attempts = {}   # (ip, email) -> timestamps of recent failed logins
+
+    def too_many_attempts(key):
+        now = time.time()
+        recent = [t for t in attempts.get(key, []) if now - t < 300]
+        attempts[key] = recent
+        return len(recent) >= app.config.get("LOGIN_MAX_ATTEMPTS", 5)
 
     # ---------- public pages ----------
     @app.route("/")
@@ -147,13 +161,7 @@ def create_app(config=None):
         conn = db.get_db()
         matches, my_claim = [], None
         if can_see_private(item) and item["status"] == "open":
-            opposite = "found" if item["kind"] == "lost" else "lost"
-            # metadata filter first (category, open, and a found item can't predate the loss)
-            date_clause = "event_date >= ?" if item["kind"] == "lost" else "event_date <= ?"
-            candidates = conn.execute(
-                f"SELECT * FROM items WHERE kind = ? AND status = 'open' AND category = ? AND {date_clause}",
-                (opposite, item["category"], item["event_date"])).fetchall()
-            matches = rank_matches(item, candidates)
+            matches = candidate_matches(conn, item)
         if g.user:
             my_claim = conn.execute("SELECT * FROM claims WHERE item_id = ? AND user_id = ? ORDER BY id DESC",
                                     (item_id, g.user["id"])).fetchone()
@@ -186,11 +194,17 @@ def create_app(config=None):
     def login():
         if request.method == "POST":
             email = request.form.get("email", "").strip().lower()
+            key = (request.remote_addr, email)
+            if too_many_attempts(key):
+                flash("Too many failed attempts. Please wait a few minutes and try again.", "error")
+                return render_template("login.html"), 429
             user = db.get_db().execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
             if user and check_password_hash(user["password_hash"], request.form.get("password", "")):
+                attempts.pop(key, None)
                 session.clear()
                 session["user_id"] = user["id"]
                 return redirect(url_for("index"))
+            attempts.setdefault(key, []).append(time.time())
             flash("Invalid email or password.", "error")
         return render_template("login.html")
 
@@ -245,6 +259,7 @@ def create_app(config=None):
                     (kind, title, description, category, location, event_date.isoformat(),
                      private or None, photo, g.user["id"]))
                 db.log_status(cur.lastrowid, f"Reported as {kind} by {g.user['name']}")
+                notify_matches(conn, cur.lastrowid)   # alert both owners about strong matches
                 conn.commit()
                 flash("Report submitted.", "ok")
                 return redirect(url_for("item_detail", item_id=cur.lastrowid))
@@ -281,6 +296,17 @@ def create_app(config=None):
         claims = conn.execute("SELECT c.*, i.title FROM claims c JOIN items i ON i.id = c.item_id "
                               "WHERE c.user_id = ? ORDER BY c.id DESC", (g.user["id"],)).fetchall()
         return render_template("my.html", mine=mine, claims=claims)
+
+    @app.route("/notifications", methods=["GET", "POST"])
+    @login_required
+    def notifications():
+        conn = db.get_db()
+        if request.method == "POST":
+            conn.execute("UPDATE notifications SET is_read = 1 WHERE user_id = ?", (g.user["id"],))
+            conn.commit()
+            return redirect(url_for("notifications"))
+        rows = conn.execute("SELECT * FROM notifications WHERE user_id = ? ORDER BY id DESC", (g.user["id"],)).fetchall()
+        return render_template("notifications.html", rows=rows)
 
     # ---------- admin ----------
     @app.route("/admin")

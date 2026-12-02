@@ -133,3 +133,38 @@ def test_security_headers_present(client):
     h = client.get("/").headers
     assert h["X-Content-Type-Options"] == "nosniff" and h["X-Frame-Options"] == "DENY"
     assert "default-src 'self'" in h["Content-Security-Policy"]
+
+
+def test_match_alert_created_for_both_owners(client):
+    signup(client, "Ravi", "ravi@t.com")
+    report(client, "found", title="Black wallet", description="Black leather wallet found by library entrance",
+           location="Library entrance")
+    client.get("/logout")
+    signup(client)
+    report(client, "lost")
+    assert b"Possible match" in client.get("/notifications").data
+    client.get("/logout")
+    login(client, "ravi@t.com", "secret1")
+    assert b"Alerts (1)" in client.get("/").data
+    assert b"Possible match" in client.get("/notifications").data
+    client.post("/notifications")
+    assert b"Alerts (" not in client.get("/").data
+
+
+def test_no_alert_for_unrelated_reports(client):
+    signup(client, "Ravi", "ravi@t.com")
+    report(client, "found", title="Red umbrella", description="Red folding umbrella in seminar hall",
+           category="Other", location="Seminar hall")
+    client.get("/logout")
+    signup(client)
+    report(client, "lost", category="Other")
+    assert b"Possible match" not in client.get("/notifications").data
+
+
+def test_login_rate_limit(client):
+    signup(client)
+    client.get("/logout")
+    for _ in range(5):
+        login(client, "asha@t.com", "wrong")
+    r = login(client, "asha@t.com", "secret1")
+    assert r.status_code == 429 and b"Too many failed attempts" in r.data

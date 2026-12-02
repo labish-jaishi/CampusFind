@@ -9,3 +9,6 @@
 **Aejaz (database, testing, docs):** the 4 tables and foreign keys in `db.py`; why `CHECK` constraints and parameterised queries; what each test file covers; how `evaluate.py` computes Top-1/Top-3 and why the result is only a sanity check; the testing and timeline sections of `REVIEW2_PROGRESS.md`.
 
 **Likely questions:** What if two descriptions use different words (synonyms)? → limitation of TF-IDF; future: embeddings. How do you stop false claims? → private proof + admin review. Is it secure? → hashed passwords, parameterised SQL, upload checks; CSRF tokens, security headers and a random secret key are in place; rate-limiting and HTTPS are not. What would you do with more time? → image similarity, email alerts, deployment.
+
+
+**New for the final review:** Explain the hybrid score (0.6 word TF-IDF + 0.4 character n-grams) and why; how `matching_service.py` filters by category/date before ranking; how match alerts are created (both owners, threshold 30%); how login rate limiting works; and read the honesty note in section 5 of `docs/FINAL_REPORT.md` about the small, team-written datasets.

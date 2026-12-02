@@ -18,6 +18,7 @@
       <a href="{{ url_for('report', kind='lost') }}">Report lost</a>
       <a href="{{ url_for('report', kind='found') }}">Report found</a>
       <a href="{{ url_for('my_activity') }}">My activity</a>
+      <a href="{{ url_for('notifications') }}">Alerts{% if unread_count() %} ({{ unread_count() }}){% endif %}</a>
       {% if g.user.role == 'admin' %}<a href="{{ url_for('admin') }}">Admin</a>{% endif %}
       <a href="{{ url_for('logout') }}">Logout ({{ g.user.name.split()[0] }})</a>
     {% else %}
