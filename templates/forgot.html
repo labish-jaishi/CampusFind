@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Forgot password{% endblock %}
+{% block content %}<div class="wrap"><div class="auth card"><h1>Forgot password</h1>
+<form class="form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>College Email<input type="email" name="email" required></label><button class="btn">Create reset link</button></form>
+{% if link %}<p class="private small"><b>Demo mode:</b> no e-mail server is configured, so the link is shown here. Open it within 30 minutes: <a href="{{ link }}">reset my password</a></p>{% endif %}</div></div>{% endblock %}

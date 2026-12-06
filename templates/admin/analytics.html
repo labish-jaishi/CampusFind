@@ -1,0 +1,7 @@
+{% extends "dash.html" %}{% from "_macros.html" import bars %}{% block title %}Reports and Analytics{% endblock %}
+{% block content %}<p><a class="btn sm alt" href="{{ url_for('admin.analytics_csv') }}">Download monthly report (CSV)</a></p>
+<div class="charts"><div class="card chart"><h3>Lost vs Found Items</h3>{{ bars(charts.lost_vs_found) }}</div>
+<div class="card chart"><h3>Monthly Reports (last 6 months)</h3>{{ bars(charts.monthly) }}</div>
+<div class="card chart"><h3>Successful Matches</h3>{{ bars(charts.matches) }}<p class="small muted">Potential = stored matches at or above the alert threshold; successful = approved or returned claims.</p></div>
+<div class="card chart"><h3>Claim Approval Statistics</h3>{{ bars(charts.claims) }}</div>
+<div class="card chart"><h3>Returned Items</h3>{{ bars(charts.returned) }}</div></div>{% endblock %}

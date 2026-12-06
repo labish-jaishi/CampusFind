@@ -1,3 +1,5 @@
+> **Note:** this report describes the prototype as of the final review (26 tests, five database tables). CampusFind 2.0 (see `docs/UPGRADE_NOTES.md`) extends it.
+
 # CampusFind: Final Project Report
 
 ## 1. Problem and objectives

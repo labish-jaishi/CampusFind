@@ -1,0 +1,13 @@
+{% extends "dash.html" %}{% from "_macros.html" import level %}{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2>Welcome, {{ g.user.name.split()[0] }} 👋</h2>
+<div class="stat-grid">
+  <div class="stat"><b>{{ stats.lost }}</b><span>Total Lost Reports</span></div><div class="stat ok"><b>{{ stats.found }}</b><span>Total Found Reports</span></div>
+  <div class="stat"><b>{{ stats.matches }}</b><span>Potential Matches</span></div><div class="stat pend"><b>{{ stats.pending }}</b><span>Pending Claims</span></div>
+  <div class="stat ok"><b>{{ stats.returned }}</b><span>Returned Items</span></div></div>
+<p><a class="btn" href="{{ url_for('student.report', kind='lost') }}">Report Lost Item</a> <a class="btn alt" href="{{ url_for('student.report', kind='found') }}">Report Found Item</a></p>
+<div class="charts"><div class="card"><h3>Top AI match suggestions</h3>
+  {% for m in matches %}<p><b>{{ m.lost_title }}</b> ↔ <b>{{ m.found_title }}</b><br>{{ level(m.score) }} {{ m.score|pct }}</p>{% else %}<p class="muted">No strong matches yet. We will notify you when one appears.</p>{% endfor %}
+  <a href="{{ url_for('student.matches') }}">All suggestions →</a></div>
+  <div class="card"><h3>Recent notifications</h3>{% for n in notes %}<p class="small">{{ '●' if not n.is_read }} {{ n.message }}</p>{% else %}<p class="muted">Nothing yet.</p>{% endfor %}
+  <a href="{{ url_for('student.notifications') }}">Open notification center →</a></div></div>{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "dash.html" %}{% from "_macros.html" import bars %}{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat"><b>{{ stats.students }}</b><span>Registered Students</span></div><div class="stat"><b>{{ stats.lost }}</b><span>Lost Reports</span></div>
+  <div class="stat ok"><b>{{ stats.found }}</b><span>Found Reports</span></div><div class="stat"><b>{{ stats.matches }}</b><span>Potential Matches</span></div>
+  <div class="stat pend"><b>{{ stats.pending }}</b><span>Pending Claims</span></div><div class="stat ok"><b>{{ stats.approved }}</b><span>Approved Claims</span></div>
+  <div class="stat bad"><b>{{ stats.rejected }}</b><span>Rejected Claims</span></div><div class="stat ok"><b>{{ stats.returned }}</b><span>Returned Items</span></div></div>
+<div class="charts">
+  <div class="card chart"><h3>Lost vs Found Items</h3>{{ bars(charts.lost_vs_found) }}</div>
+  <div class="card chart"><h3>Claim Approval Statistics</h3>{{ bars(charts.claims) }}</div></div>
+<div class="card"><h3>Claims waiting for verification</h3>
+{% for c in pending %}<p><a href="{{ url_for('admin.verify', claim_id=c.id) }}">{{ c.title }}</a> — {{ c.name }} <span class="muted small">{{ c.created_at }}</span></p>{% else %}<p class="muted">No pending claims.</p>{% endfor %}
+<a href="{{ url_for('admin.analytics') }}">Full reports and analytics →</a></div>{% endblock %}

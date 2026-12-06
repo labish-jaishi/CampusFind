@@ -1,0 +1,43 @@
+{% from "_macros.html" import icon %}
+{% set admin = g.user.role == 'admin' %}
+{% set nav = [
+  ('admin.dashboard','home','Dashboard',{}), ('admin.students','users','Manage Students',{}), ('admin.items','box','Manage Lost Items',{'kind':'lost'}),
+  ('admin.items','box','Manage Found Items',{'kind':'found'}), ('admin.matches','link','AI Match Monitoring',{}), ('admin.claims','check','Manage Claims',{}),
+  ('admin.claims','shield','Verify Ownership',{'status':'pending'}), ('student.notifications','bell','Notifications',{}), ('admin.analytics','chart','Reports and Analytics',{}),
+  ('admin.settings','cog','System Settings',{}), ('auth.logout','out','Logout',{})
+] if admin else [
+  ('student.dashboard','home','Dashboard',{}), ('student.report','plus','Report Lost Item',{'kind':'lost'}), ('student.report','plus','Report Found Item',{'kind':'found'}),
+  ('student.browse','search','Browse Items',{}), ('student.my_reports','list','My Reports',{}), ('student.matches','zap','AI Match Suggestions',{}),
+  ('student.my_claims','check','My Claims',{}), ('student.notifications','bell','Notifications',{}), ('student.chatbot_page','chat','AI Chatbot',{}),
+  ('auth.profile','user','Profile',{}), ('auth.logout','out','Logout',{})
+] %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Dashboard{% endblock %} · CampusFind</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="dash">
+  <aside class="side" id="side">
+    <a class="logo" href="{{ url_for('index') }}"><b>CF</b><i>Campus<span>Find</span></i></a>
+    {% for ep, ic, label, kw in nav %}
+      {% set on = request.endpoint == ep and (kw.get('kind') is none or request.view_args.get('kind') == kw.get('kind')) and (kw.get('status') is none or request.args.get('status') == kw.get('status')) and (ep != 'admin.claims' or kw.get('status') or not request.args.get('status')) %}
+      <a class="nl {{ 'on' if on }}" href="{{ url_for(ep, **kw) }}">{{ icon(ic) }}{{ label }}{% if label == 'Notifications' and unread_count() %}<span class="cnt">{{ unread_count() }}</span>{% endif %}</a>
+    {% endfor %}
+  </aside>
+  <div class="main">
+    <div class="top"><div><button class="btn sm alt menu" id="menu" type="button">☰ Menu</button> <h1 style="display:inline">{{ self.title() }}</h1></div>
+      <div class="who">{{ g.user.name }} · <span class="badge">{{ 'Administrator' if admin else 'Student' }}</span></div></div>
+    <div class="content">
+      {% for category, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ msg }}</div>{% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% include "_chat.html" %}
+<script src="{{ url_for('static', filename='app.js') }}"></script><script src="{{ url_for('static', filename='chat.js') }}"></script>
+</body></html>

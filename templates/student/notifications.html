@@ -1,0 +1,5 @@
+{% extends "dash.html" %}{% block title %}Notifications{% endblock %}
+{% block content %}{% if rows %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Mark all as read</button></form><br>{% endif %}
+{% for n in rows %}<div class="card" {% if not n.is_read %}style="border-left:5px solid var(--blue)"{% endif %}>{% if n.link %}<a href="{{ n.link }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}
+<div class="muted small">{{ n.created_at }}{% if not n.is_read %} · <b>new</b>{% endif %}</div></div>
+{% else %}<p class="muted">No notifications yet.</p>{% endfor %}{% endblock %}

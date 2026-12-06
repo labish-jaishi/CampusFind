@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Reset password{% endblock %}
+{% block content %}<div class="wrap"><div class="auth card"><h1>Choose a new password</h1>
+<form class="form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>New Password<input type="password" name="password" required autocomplete="new-password"></label><label>Confirm Password<input type="password" name="confirm" required></label><button class="btn">Update password</button></form></div></div>{% endblock %}

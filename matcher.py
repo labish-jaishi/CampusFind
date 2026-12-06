@@ -21,7 +21,7 @@ SYNONYMS = {
     "cellphone": "phone", "mobile": "phone", "smartphone": "phone",
     "keychain": "key", "usb": "pendrive", "thumbdrive": "pendrive",
     "hoodie": "jacket", "sweatshirt": "jacket", "grey": "gray", "steel": "metal",
-    "cafeteria": "canteen", "mess": "canteen", "calc": "calculator",
+    "wristwatch": "watch", "smartwatch": "watch", "timepiece": "watch", "cafeteria": "canteen", "mess": "canteen", "calc": "calculator",
 }
 PHRASES = [(r"\b(id|identity|i) ?-?card\b", "idcard"), (r"\bpen ?drive\b|\bflash drive\b", "pendrive")]
 
@@ -62,3 +62,23 @@ def rank_matches(target, candidates, min_score=0.1, top_n=5, hybrid=True, synony
         scores = 0.6 * scores + 0.4 * cosine_similarity(chars[0], chars[1:]).ravel()
     ranked = sorted(zip(candidates, scores), key=lambda pair: -pair[1])
     return [(c, float(s)) for c, s in ranked if s >= min_score][:top_n]
+
+
+def text_similarity(a, b):
+    """Advisory similarity (0-1) between two free-text strings, using the same hybrid score."""
+    if not a or not b:
+        return 0.0
+    ranked = rank_matches({"title": "", "description": a, "location": ""},
+                          [{"title": "", "description": b, "location": ""}], min_score=0.0)
+    return ranked[0][1] if ranked else 0.0
+
+
+def match_level(score):
+    """(label, css class) for a similarity score, using the project's four levels."""
+    if score >= 0.80:
+        return "Very Strong Match", "ok"
+    if score >= 0.60:
+        return "Strong Match", "ok"
+    if score >= 0.30:
+        return "Possible Match", "pending"
+    return "Low Similarity", "muted"

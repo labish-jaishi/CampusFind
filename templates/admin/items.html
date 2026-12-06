@@ -1,0 +1,5 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}Manage {{ kind|capitalize }} Items{% endblock %}
+{% block content %}<div class="tablewrap"><table><tr><th>#</th><th>Item</th><th>Category</th><th>Location</th><th>Date</th><th>Reporter</th><th>Status</th><th></th></tr>
+{% for r in rows %}<tr><td>{{ r.id }}</td><td><a href="{{ url_for('student.report_detail', kind=kind, item_id=r.id) }}">{{ r.title }}</a></td><td>{{ r.category }}</td><td>{{ r.location }}</td><td>{{ r.event_date }}</td><td>{{ r.reporter }}</td><td>{{ badge(r.status) }}</td>
+<td><form method="post" class="inline" data-confirm="Remove this report permanently?" action="{{ url_for('admin.delete_item', kind=kind, item_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm bad">Remove</button></form></td></tr>
+{% else %}<tr><td colspan="8" class="muted">No reports.</td></tr>{% endfor %}</table></div>{% endblock %}

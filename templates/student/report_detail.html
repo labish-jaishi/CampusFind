@@ -1,0 +1,13 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge, level %}{% block title %}{{ item.title }}{% endblock %}
+{% block content %}<div class="card"><span class="badge b-{{ kind }}">{{ kind }}</span> {{ badge(item.status) }}<h2>{{ item.title }}</h2>
+{% if item.image %}<img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="" style="max-width:300px;border-radius:12px">{% endif %}
+<p>{{ item.description }}</p><p class="muted">{{ item.category }} · 📍 {{ item.location }} · {{ item.event_date }}</p>
+{% if item.private_details %}<p class="private"><b>Private details</b> (visible only to you and administrators): {{ item.private_details }}</p>{% endif %}</div>
+<h3>AI match suggestions</h3>
+{% for m in matches %}<div class="card"><b>{{ m.found_title if kind == 'lost' else m.lost_title }}</b> {{ level(m.score) }} <b>{{ m.score|pct }}</b>
+<div class="bar"><i style="width:{{ (m.score*100)|round|int }}%"></i></div>
+<p class="small muted">📍 {{ m.found_location if kind == 'lost' else m.lost_location }} · {{ m.found_date if kind == 'lost' else m.lost_date }}</p>
+{% if kind == 'lost' %}<a class="btn sm" href="{{ url_for('student.found_detail', item_id=m.found_id) }}">View Match</a>{% endif %}
+<span class="small muted">A similarity score is only a suggestion; ownership needs proof and administrator approval.</span></div>
+{% else %}<p class="muted">No matches yet. You will be notified when a likely match is reported.</p>{% endfor %}
+<h3>Status history</h3><ul>{% for h in history %}<li><span class="muted small">{{ h.created_at }}</span> — {{ h.note }}</li>{% endfor %}</ul>{% endblock %}

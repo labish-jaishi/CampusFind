@@ -1,0 +1,5 @@
+{% extends "dash.html" %}{% from "_macros.html" import level, badge %}{% block title %}AI Match Monitoring{% endblock %}
+{% block content %}<p class="muted">All stored matches. Alert threshold: {{ (threshold*100)|round|int }}% (change it in System Settings).</p>
+<div class="tablewrap"><table><tr><th>Score</th><th>Level</th><th>Lost report</th><th>Found report</th><th>Found status</th><th>Detected</th></tr>
+{% for m in rows %}<tr><td><b>{{ m.score|pct }}</b></td><td>{{ level(m.score) }}</td><td>{{ m.lost_title }}<br><span class="muted small">{{ m.lost_user }}</span></td><td>{{ m.found_title }}<br><span class="muted small">{{ m.found_user }}</span></td><td>{{ badge(m.found_status) }}</td><td class="small">{{ m.created_at }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No matches yet.</td></tr>{% endfor %}</table></div>{% endblock %}

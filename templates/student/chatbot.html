@@ -1,0 +1,5 @@
+{% extends "dash.html" if g.user else "base.html" %}{% block title %}AI Chatbot{% endblock %}
+{% block content %}<div {% if not g.user %}class="wrap" style="padding:24px 20px"{% endif %}><div class="card"><h2>CampusFind AI Assistant</h2>
+<p>Ask about reporting, matching, claiming and ownership verification. The chat window opens on the bottom right; use the round button any time.</p>
+<p class="small muted">The assistant cannot see private details, approve claims or perform actions for you.</p></div></div>
+{% endblock %}

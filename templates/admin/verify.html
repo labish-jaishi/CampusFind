@@ -1,0 +1,12 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}Verify Ownership{% endblock %}
+{% block content %}<div class="card"><h3>Claim #{{ c.id }} {{ badge(c.status) }}</h3>
+<p><b>{{ c.claimant }}</b> ({{ c.claimant_usn }}, {{ c.claimant_email }}) claims <b>{{ c.found_title }}</b>{% if c.lost_title %} (linked lost report: {{ c.lost_title }}){% endif %}. Found by {{ c.finder }} at {{ c.found_location }} on {{ c.found_date }}.</p></div>
+<div class="charts"><div class="card"><h3>Claimant's explanation</h3><p>{{ c.explanation }}</p><h3>Claimant's private proof</h3><p class="private">{{ c.proof }}</p></div>
+<div class="card"><h3>Finder's private details</h3><p class="private">{{ c.found_private or '— none recorded —' }}</p>
+<p class="small muted">Advisory text similarity between proof and private details: <b>{{ ((c.proof_similarity or 0)*100)|round|int }}%</b>. This is a hint only; it never approves a claim.</p></div></div>
+{% if c.status in ('pending', 'approved') %}<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Note to claimant (optional)<input name="note" maxlength="300"></label>
+{% if c.status == 'pending' %}<button class="btn ok" formaction="{{ url_for('admin.review', claim_id=c.id, action='approve') }}">Approve</button>
+<button class="btn bad" formaction="{{ url_for('admin.review', claim_id=c.id, action='reject') }}">Reject</button>
+{% else %}<button class="btn" formaction="{{ url_for('admin.review', claim_id=c.id, action='returned') }}">Mark as returned</button>{% endif %}</form>
+{% elif c.admin_note %}<p class="muted">Admin note: {{ c.admin_note }}</p>{% endif %}{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "dash.html" %}{% block title %}Report {{ 'Lost' if kind == 'lost' else 'Found' }} Item{% endblock %}
+{% block content %}<form class="card form" method="post" enctype="multipart/form-data" style="max-width:720px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="cols2"><label>Item Name<input name="title" value="{{ form.get('title','') }}" required maxlength="80"></label>
+  <label>Item Category<select name="category" required><option value="">Choose…</option>{% for c in categories %}<option {{ 'selected' if c == form.get('category') }}>{{ c }}</option>{% endfor %}</select></label></div>
+  <label>Item Description <span class="muted small">(colour, brand, size, marks)</span><textarea name="description" rows="3" required maxlength="1000">{{ form.get('description','') }}</textarea></label>
+  <div class="cols2"><label>{{ 'Lost' if kind == 'lost' else 'Found' }} Date<input type="date" name="event_date" max="{{ today }}" value="{{ form.get('event_date', today) }}" required></label>
+  <label>{{ 'Lost' if kind == 'lost' else 'Found' }} Location<input name="location" value="{{ form.get('location','') }}" required maxlength="120" placeholder="e.g. Library entrance"></label></div>
+  <label>Upload Item Image <span class="muted small">(PNG, JPG or WEBP, up to 4 MB)</span><input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
+  <label>Additional Private Details <span class="muted small">(never shown publicly; used to verify ownership)</span><textarea name="private_details" rows="2" maxlength="1000">{{ form.get('private_details','') }}</textarea></label>
+  <button class="btn">Submit {{ kind }} report</button></form>{% endblock %}

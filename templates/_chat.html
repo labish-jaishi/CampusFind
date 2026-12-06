@@ -1,0 +1,9 @@
+<button class="fab" id="cfab" type="button" aria-label="Open CampusFind AI Assistant" title="CampusFind AI Assistant">{{ icon('chat', 26) }}</button>
+<div class="cbox" id="cbox" role="dialog" aria-label="CampusFind AI Assistant" data-csrf="{{ csrf_token() }}"
+     data-send="{{ url_for('chat.send') }}" data-config="{{ url_for('chat.config') }}" data-history="{{ url_for('chat.history') }}"
+     data-clear="{{ url_for('chat.clear') }}" {% if request.endpoint == 'student.chatbot_page' %}data-autoopen="1"{% endif %}>
+  <div class="chead"><b>CampusFind AI Assistant</b><button id="cclear" type="button">Clear</button><button id="cclose" type="button" aria-label="Close">✕</button></div>
+  <div class="cmsgs" id="cmsgs" aria-live="polite"></div>
+  <div class="chips" id="cchips"></div>
+  <form class="cform" id="cform"><input id="cinput" maxlength="500" placeholder="Ask about lost &amp; found…" autocomplete="off" aria-label="Message"><button>Send</button></form>
+</div>

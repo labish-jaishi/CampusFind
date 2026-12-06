@@ -1,0 +1,8 @@
+{% extends "dash.html" %}{% block title %}System Settings{% endblock %}
+{% block content %}<div class="charts"><form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Match alert threshold (%)<input type="number" name="alert_threshold" min="10" max="90" value="{{ threshold }}" required></label>
+<label><input type="checkbox" name="registration_open" {{ 'checked' if reg }} style="width:auto"> Allow new student registrations</label>
+<label>Administrator contact shown by the chatbot<input name="admin_contact" maxlength="300" value="{{ contact }}" placeholder="e.g. Room 101, admin@college.edu"></label>
+<button class="btn">Save settings</button></form>
+<div class="card"><h3>System status</h3><p>Chatbot mode: <b>{{ 'Claude API' if api_on else 'Rule-based fallback' }}</b></p><p class="small muted">Set the ANTHROPIC_API_KEY environment variable to enable the API chatbot.</p>
+<h3>Recent administrator activity</h3>{% for a in activity %}<p class="small"><span class="muted">{{ a.created_at }}</span> {{ a.name }}: {{ a.action }} {{ a.detail }}</p>{% else %}<p class="muted">No activity yet.</p>{% endfor %}</div></div>{% endblock %}

@@ -1,7 +1,0 @@
-{% extends "base.html" %}{% block title %}My activity{% endblock %}
-{% block content %}
-<h2>My reports</h2>
-<div class="grid">{% for it in mine %}{% include "_card.html" %}{% else %}<p class="muted">You have not reported anything yet.</p>{% endfor %}</div>
-<h2>My claims</h2>
-<ul>{% for c in claims %}<li><a href="{{ url_for('item_detail', item_id=c.item_id) }}">{{ c.title }}</a> — <span class="tag st-{{ c.status }}">{{ c.status }}</span></li>{% else %}<li class="muted">No claims yet.</li>{% endfor %}</ul>
-{% endblock %}

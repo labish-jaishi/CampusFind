@@ -1,0 +1,8 @@
+{% extends "dash.html" %}{% from "_macros.html" import level %}{% block title %}AI Match Suggestions{% endblock %}
+{% block content %}<p class="muted">Matches use a hybrid score (60% word TF-IDF + 40% character n-grams). Alerts are sent from {{ (threshold*100)|round|int }}% upwards. A score is only a suggestion; it does not confirm ownership.</p>
+<div class="items" style="grid-template-columns:repeat(auto-fill,minmax(320px,1fr))">{% for m in matches %}
+<article class="item"><div class="body">{{ level(m.score) }} <b>{{ m.score|pct }}</b><div class="bar"><i class="{{ 'ok' if m.score >= 0.6 else 'pending' if m.score >= 0.3 }}" style="width:{{ (m.score*100)|round|int }}%"></i></div>
+<h3>{{ m.found_title }}</h3><p class="small muted">Found at 📍 {{ m.found_location }} · {{ m.found_date }}</p>
+<p class="small">{% if m.lost_user == g.user.id %}Matches your lost report <b>{{ m.lost_title }}</b>{% else %}Your found report may belong to the owner of a lost <b>{{ m.lost_title }}</b>{% endif %}</p></div>
+<div class="act">{% if m.lost_user == g.user.id %}<a class="btn sm" href="{{ url_for('student.found_detail', item_id=m.found_id) }}">View Match</a>{% endif %}</div></article>
+{% else %}<p class="muted">No match suggestions yet.</p>{% endfor %}</div>{% endblock %}

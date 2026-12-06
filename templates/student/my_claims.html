@@ -1,0 +1,4 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}My Claims{% endblock %}
+{% block content %}<div class="tablewrap"><table><tr><th>Item</th><th>Submitted</th><th>Status</th><th>Note</th></tr>
+{% for c in claims %}<tr><td><a href="{{ url_for('student.found_detail', item_id=c.found_id) }}">{{ c.title }}</a></td><td>{{ c.created_at }}</td><td>{{ badge(c.status) }}</td><td>{{ c.admin_note or '' }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No claims yet.</td></tr>{% endfor %}</table></div>{% endblock %}

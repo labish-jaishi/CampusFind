@@ -1,0 +1,5 @@
+{% extends "dash.html" %}{% block title %}Manage Students{% endblock %}
+{% block content %}<div class="tablewrap"><table><tr><th>Name</th><th>USN</th><th>E-mail</th><th>Department</th><th>Sem</th><th>Lost</th><th>Found</th><th>Role</th><th></th></tr>
+{% for u in rows %}<tr><td>{{ u.name }}</td><td>{{ u.usn }}</td><td>{{ u.email }}</td><td>{{ u.department }}</td><td>{{ u.semester }}</td><td>{{ u.lost_n }}</td><td>{{ u.found_n }}</td>
+<td>{{ u.role }}{% if not u.is_active %} <span class="badge b-rejected">disabled</span>{% endif %}</td>
+<td>{% if u.role != 'admin' %}<form method="post" class="inline" action="{{ url_for('admin.toggle_student', uid=u.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">{{ 'Disable' if u.is_active else 'Enable' }}</button></form>{% endif %}</td></tr>{% endfor %}</table></div>{% endblock %}

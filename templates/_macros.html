@@ -1,0 +1,56 @@
+{% macro icon(name, size=20) -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+{%- if name == 'home' %}<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+{%- elif name == 'plus' %}<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+{%- elif name == 'search' %}<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+{%- elif name == 'list' %}<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+{%- elif name == 'zap' %}<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+{%- elif name == 'check' %}<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+{%- elif name == 'bell' %}<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+{%- elif name == 'chat' %}<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>
+{%- elif name == 'user' %}<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+{%- elif name == 'out' %}<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+{%- elif name == 'users' %}<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+{%- elif name == 'chart' %}<line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/>
+{%- elif name == 'cog' %}<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>
+{%- elif name == 'shield' %}<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+{%- elif name == 'eye' %}<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+{%- elif name == 'box' %}<path d="M21 16V8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7L12 12l8.7-5M12 22V12"/>
+{%- elif name == 'link' %}<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>
+{%- endif -%}</svg>
+{%- endmacro %}
+
+{% macro badge(s) -%}<span class="badge b-{{ s }}">{{ s }}</span>{%- endmacro %}
+
+{% macro level(score) -%}{% set lv = match_level(score) %}<span class="badge b-{{ lv[1] }}">{{ lv[0] }}</span>{%- endmacro %}
+
+{% macro bars(data) -%}
+{% set top = (data|map(attribute=1)|max) or 1 %}
+<div class="bars">{% for label, v, color in data %}<div class="col"><em>{{ v }}</em><div class="b c-{{ color }}" style="height:{{ (v / top * 100)|round|int }}%"></div></div>{% endfor %}</div>
+<div class="labels">{% for label, v, color in data %}<span>{{ label }}</span>{% endfor %}</div>
+{%- endmacro %}
+
+{% macro item_card(it, claim=True) -%}
+<article class="item">
+  <div class="pic">{% if it.image %}<img src="{{ url_for('static', filename='uploads/' + it.image) }}" alt="{{ it.title }}">{% else %}{{ it.category[0] }}{% endif %}</div>
+  <div class="body"><span class="badge b-found">found</span> {{ badge(it.status) }}
+    <h3>{{ it.title }}</h3><div class="muted small">{{ it.category }}</div>
+    <p class="small">{{ it.description[:90] }}{% if it.description|length > 90 %}…{% endif %}</p>
+    <div class="muted small">📍 {{ it.location }} · {{ it.event_date }}</div></div>
+  <div class="act"><a class="btn sm alt" href="{{ url_for('student.found_detail', item_id=it.id) }}">View Details</a>
+    {% if claim and it.status == 'open' %}<a class="btn sm" href="{{ url_for('student.found_detail', item_id=it.id) }}#claim">Claim This Item</a>{% endif %}</div>
+</article>
+{%- endmacro %}
+
+{% macro hero_art() -%}
+<svg class="art" viewBox="0 0 460 360" role="img" aria-label="Illustration of lost and found items">
+  <rect x="20" y="20" width="420" height="320" rx="30" fill="#ffffff" fill-opacity=".08" stroke="#8db4ee" stroke-opacity=".5"/>
+  <g transform="translate(60 50)"><rect x="34" y="0" width="32" height="130" rx="10" fill="#6aa0f0"/><circle cx="50" cy="65" r="42" fill="#fff"/><circle cx="50" cy="65" r="34" fill="#e3efff"/><path d="M50 65V40M50 65l18 10" stroke="#0b2a55" stroke-width="4" stroke-linecap="round"/></g>
+  <g transform="translate(190 46)"><rect width="70" height="124" rx="14" fill="#0b2a55" stroke="#fff" stroke-width="3"/><rect x="8" y="14" width="54" height="86" rx="6" fill="#6aa0f0"/><circle cx="35" cy="112" r="4" fill="#fff"/></g>
+  <g transform="translate(300 60)"><rect width="110" height="76" rx="12" fill="#16a34a"/><path d="M0 22h110" stroke="#0f7a37" stroke-width="3"/><circle cx="90" cy="46" r="8" fill="#dcfce7"/></g>
+  <g transform="translate(50 200)"><rect width="110" height="70" rx="10" fill="#fff"/><circle cx="32" cy="30" r="14" fill="#6aa0f0"/><path d="M58 24h38M58 38h30M16 56h78" stroke="#0b2a55" stroke-width="5" stroke-linecap="round"/></g>
+  <g transform="translate(185 205)"><rect width="74" height="96" rx="6" fill="#d97706"/><rect x="8" width="6" height="96" fill="#a15c07"/><path d="M26 28h36M26 44h30" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/></g>
+  <g transform="translate(285 210)"><circle cx="24" cy="24" r="18" fill="none" stroke="#fef3c7" stroke-width="8"/><path d="M38 38l52 52M70 70l12-12M82 82l12-12" stroke="#fef3c7" stroke-width="8" stroke-linecap="round"/></g>
+  <g transform="translate(340 190)"><path d="M10 30h70l8 70H2z" fill="#e3efff"/><path d="M28 30c0-26 34-26 34 0" fill="none" stroke="#fff" stroke-width="6"/></g>
+</svg>
+{%- endmacro %}

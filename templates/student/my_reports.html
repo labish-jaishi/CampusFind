@@ -1,0 +1,6 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}My Reports{% endblock %}
+{% macro tbl(kind, rows) %}<div class="tablewrap"><table><tr><th>Item</th><th>Category</th><th>Date</th><th>Status</th><th></th></tr>
+{% for r in rows %}<tr><td><a href="{{ url_for('student.report_detail', kind=kind, item_id=r.id) }}">{{ r.title }}</a></td><td>{{ r.category }}</td><td>{{ r.event_date }}</td><td>{{ badge(r.status) }}</td>
+<td>{% if r.status == 'open' %}<form method="post" class="inline" data-confirm="Withdraw this report?" action="{{ url_for('student.withdraw', kind=kind, item_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Withdraw</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No reports yet.</td></tr>{% endfor %}</table></div>{% endmacro %}
+{% block content %}<h3>Lost reports</h3>{{ tbl('lost', lost) }}<h3>Found reports</h3>{{ tbl('found', found) }}{% endblock %}
