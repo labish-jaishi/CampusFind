@@ -1,0 +1,16 @@
+{% extends "dash.html" %}{% from "_macros.html" import state_badge, gallery, timeline, icon %}
+{% block title %}{{ item.title }}{% endblock %}
+{% block content %}<div class="card"><span class="badge b-lost">lost</span> {{ state_badge(item) }}<h2>{{ item.title }}</h2>
+  {{ gallery(images, item) }}<p>{{ item.description }}</p>
+  {% include "_item_info.html" %}
+  <p class="small muted">🔒 Private identifying details are hidden to protect the owner. Contact details are never shown.</p>
+  {% if g.user.role != 'admin' and g.user.id != item.user_id and item.status == 'open' and item.is_active %}
+  <p>Seen or picked this up? Report it as found so it can be matched automatically, or contact the owner.</p>
+  <form method="post" class="inline" action="{{ url_for('student.i_found_it', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">🙋 I found this item</button></form>
+  <a class="btn alt" href="{{ url_for('student.report', kind='found') }}">Report it as found</a>
+  <form class="card form" method="post" action="{{ url_for('messaging.start', kind='lost', item_id=item.id) }}" style="margin-top:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Contact Owner</h3>
+    {% if convo %}<p class="small">You already have a conversation about this item: <a href="{{ url_for('messaging.thread', cid=convo.id) }}">open it</a> ({{ convo.status }}).</p>{% endif %}
+    <label>Short message<textarea name="body" rows="3" maxlength="500" required placeholder="Hello, I may have found your item…"></textarea></label><button class="btn">{{ icon('mail', 16) }} Send contact request</button></form>
+  <form class="inline" method="post" action="{{ url_for('student.flag_item', kind='lost', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="reason" placeholder="Report this item as inappropriate…" style="padding:6px 10px;border:1px solid var(--line);border-radius:9px"><button class="btn sm alt">{{ icon('flag', 14) }} Report</button></form>
+  {% elif g.user.id == item.user_id %}<p><a class="btn sm" href="{{ url_for('student.report_detail', kind='lost', item_id=item.id) }}">Open my report</a></p>{% endif %}</div>
+<h3>Status timeline</h3>{{ timeline(history) }}{% endblock %}

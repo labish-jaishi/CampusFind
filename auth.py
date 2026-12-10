@@ -8,7 +8,7 @@ from flask import Blueprint, current_app, flash, g, redirect, render_template, r
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
-from helpers import DEPARTMENTS, PASSWORD_RULE, login_required, strong_password
+from helpers import DEPARTMENTS, PASSWORD_RULE, USER_TYPES, delete_image, login_required, save_image, strong_password
 
 bp = Blueprint("auth", __name__)
 def _store():
@@ -33,17 +33,30 @@ def register():
         name, usn = f.get("name", "").strip(), f.get("usn", "").strip().upper()
         email, dept = f.get("email", "").strip().lower(), f.get("department", "")
         pw, confirm = f.get("password", ""), f.get("confirm", "")
+        utype = f.get("user_type", "student")
         errors = []
+        if utype not in USER_TYPES:
+            errors.append("Choose whether you are a student, faculty member or administrative staff.")
+            utype = "student"
         if not 2 <= len(name) <= 60:
             errors.append("Enter your full name.")
-        if not re.fullmatch(r"[A-Z0-9]{6,15}", usn):
+        if utype == "student" and not re.fullmatch(r"[A-Z0-9]{6,15}", usn):
             errors.append("Student USN / ID must be 6 to 15 letters or digits.")
+        elif utype != "student" and not re.fullmatch(r"[A-Z0-9][A-Z0-9/-]{3,19}", usn):
+            errors.append("Employee ID must be 4 to 20 letters, digits, '-' or '/'.")
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
             errors.append("Enter a valid college e-mail address.")
+        domain = db.get_setting("email_domain", "").strip().lower().lstrip("@")
+        if domain and re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) and not email.endswith("@" + domain):
+            errors.append(f"Use your college e-mail address (ending in @{domain}).")
         if dept not in DEPARTMENTS:
             errors.append("Choose your department.")
-        if not f.get("semester", "").isdigit() or not 1 <= int(f["semester"]) <= 8:
-            errors.append("Choose your semester (1 to 8).")
+        semester = 0
+        if utype == "student":
+            if not f.get("semester", "").isdigit() or not 1 <= int(f["semester"]) <= 8:
+                errors.append("Choose your semester (1 to 8).")
+            else:
+                semester = int(f["semester"])
         if not strong_password(pw):
             errors.append(PASSWORD_RULE)
         elif pw != confirm:
@@ -55,8 +68,8 @@ def register():
             for e in errors:
                 flash(e, "error")
         else:
-            cur = conn.execute("INSERT INTO users (name, usn, email, department, semester, password_hash) VALUES (?,?,?,?,?,?)",
-                               (name, usn, email, dept, int(f["semester"]), generate_password_hash(pw)))
+            cur = conn.execute("INSERT INTO users (name, usn, email, department, semester, password_hash, user_type) VALUES (?,?,?,?,?,?,?)",
+                               (name, usn, email, dept, semester, generate_password_hash(pw), utype))
             conn.commit()
             session.clear()
             session["user_id"] = cur.lastrowid
@@ -146,13 +159,30 @@ def profile():
                 conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (generate_password_hash(f["password"]), g.user["id"]))
                 conn.commit()
                 flash("Password changed.", "ok")
+        elif f.get("action") == "avatar":
+            try:
+                new = save_image(request.files.get("avatar"))
+            except ValueError as exc:
+                flash(str(exc), "error")
+                return redirect(url_for("auth.profile"))
+            if new or f.get("remove_avatar") == "1":
+                delete_image(g.user["avatar"])
+                conn.execute("UPDATE users SET avatar = ? WHERE id = ?", (new, g.user["id"]))
+                conn.commit()
+                flash("Profile picture updated." if new else "Profile picture removed.", "ok")
+            else:
+                flash("Choose a picture first.", "error")
         else:
-            name = f.get("name", "").strip()
-            if not 2 <= len(name) <= 60 or f.get("department") not in DEPARTMENTS or not f.get("semester", "").isdigit() or not 1 <= int(f["semester"]) <= 8:
+            name, student = f.get("name", "").strip(), g.user["user_type"] == "student"
+            sem_ok = (f.get("semester", "").isdigit() and 1 <= int(f["semester"]) <= 8) if student else True
+            if not 2 <= len(name) <= 60 or f.get("department") not in DEPARTMENTS or not sem_ok:
                 flash("Check your name, department and semester.", "error")
             else:
-                conn.execute("UPDATE users SET name = ?, department = ?, semester = ? WHERE id = ?", (name, f["department"], int(f["semester"]), g.user["id"]))
+                conn.execute("UPDATE users SET name = ?, department = ?, semester = ? WHERE id = ?", (name, f["department"], int(f["semester"]) if student else 0, g.user["id"]))
                 conn.commit()
                 flash("Profile updated.", "ok")
         return redirect(url_for("auth.profile"))
-    return render_template("student/profile.html")
+    conn, uid = db.get_db(), g.user["id"]
+    history = {"lost": conn.execute("SELECT COUNT(*) FROM lost_items WHERE user_id = ?", (uid,)).fetchone()[0], "found": conn.execute("SELECT COUNT(*) FROM found_items WHERE user_id = ?", (uid,)).fetchone()[0],
+               "returned": conn.execute("SELECT (SELECT COUNT(*) FROM lost_items WHERE user_id = ? AND status = 'returned') + (SELECT COUNT(*) FROM found_items WHERE user_id = ? AND status = 'returned')", (uid, uid)).fetchone()[0]}
+    return render_template("student/profile.html", history=history)

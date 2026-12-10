@@ -1,0 +1,3 @@
+{% extends "dash.html" %}{% block title %}Activity History{% endblock %}
+{% block content %}<div class="tablewrap"><table><tr><th>Date</th><th>Time</th><th>Type</th><th>What happened</th></tr>
+{% for kind, when, text in rows %}<tr><td>{{ when|local_date }}</td><td>{{ when|local_time }}</td><td><span class="pill">{{ kind }}</span></td><td>{{ text }}</td></tr>{% else %}<tr><td colspan="4" class="muted">No activity yet.</td></tr>{% endfor %}</table></div>{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}Handover{% endblock %}
+{% block content %}
+<div class="card"><h3>Handover of “{{ c.found_title }}” {{ badge('returned' if h.status == 'completed' else 'pending') }}</h3>
+  <div class="steps2"><div class="s2 done"><b>1. Claim approved</b><div class="small muted">{{ c.approved_at|local_date }}, {{ c.approved_at|local_time }}</div></div>
+    <div class="s2 {{ 'done' if h.finder_confirmed_at }}"><b>2. Finder confirms</b><div class="small muted">{% if h.finder_confirmed_at %}{{ h.finder_confirmed_at|local_date }}, {{ h.finder_confirmed_at|local_time }}{% else %}waiting{% endif %}</div></div>
+    <div class="s2 {{ 'done' if h.owner_confirmed_at }}"><b>3. Owner confirms</b><div class="small muted">{% if h.owner_confirmed_at %}{{ h.owner_confirmed_at|local_date }}, {{ h.owner_confirmed_at|local_time }}{% else %}waiting{% endif %}</div></div>
+    <div class="s2 {{ 'done' if h.completed_at }}"><b>4. Returned</b><div class="small muted">{% if h.completed_at %}{{ h.completed_at|local_date }}, {{ h.completed_at|local_time }}{% else %}after both confirm{% endif %}</div></div></div>
+  {% if h.status == 'completed' %}<div class="flash ok">✔ The item was returned on {{ h.completed_at|local_date }} at {{ h.completed_at|local_time }}. Thank you!</div>{% endif %}</div>
+{% if h.status == 'pending' %}
+{% if role == 'owner' %}<div class="two"><div class="card"><h3>Your handover code</h3><p>Meet the finder. Show them this code (or the QR code). <b>Only give it to them when you are holding your item.</b></p>
+  <p><span class="codebox">{{ h.code }}</span></p>{% if qr %}<div class="qr" style="margin-top:12px">{{ qr|safe }}<p class="small muted">The finder can scan this with their phone while logged in to CampusFind.</p></div>{% endif %}</div>
+  <div class="card"><h3>Did you get your item back?</h3>{% if h.owner_confirmed_at %}<p class="flash ok">You confirmed. Waiting for the finder.</p>{% else %}
+  <form method="post" action="{{ url_for('handover.owner_confirm', claim_id=c.id) }}" data-confirm="Confirm that you have received your item?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ok">✔ I received my item</button></form>{% endif %}
+  <p class="small muted">Contact the finder from <a href="{{ url_for('messaging.inbox') }}">Messages</a> to agree on a place.</p></div></div>
+{% elif role == 'finder' %}<div class="card"><h3>Hand over the item</h3><p>Meet the owner. When you give them the item, enter the code they show you (or scan their QR code).</p>
+  {% if h.finder_confirmed_at %}<p class="flash ok">You confirmed the handover. Waiting for the owner.</p>{% else %}
+  <form class="form" method="post" action="{{ url_for('handover.finder_confirm', claim_id=c.id) }}" style="max-width:340px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Handover code from the owner<input name="code" maxlength="10" autocomplete="off" required style="text-transform:uppercase;letter-spacing:.2em"></label><button class="btn">Confirm handover</button></form>{% endif %}</div>
+{% else %}<p class="muted">Administrator view: the finder and the owner confirm this handover themselves. You can mark it returned from the claim page if needed.</p>{% endif %}{% endif %}
+<div class="card"><h3>Handover record</h3><ol class="timeline">{% for e in events %}<li><span class="dot"></span><div><b>{{ e.event|replace('_', ' ')|capitalize }}</b>{% if e.name %} · {{ (e.name|first_name) }}{% endif %}<div class="muted small">{{ e.created_at|local_date }} · {{ e.created_at|local_time }}</div></div></li>{% endfor %}</ol></div>{% endblock %}

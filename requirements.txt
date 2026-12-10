@@ -1,3 +1,10 @@
 Flask>=3.0
 scikit-learn>=1.4
-pytest>=8.0
+numpy>=1.26
+Pillow>=10.0
+segno>=1.6
+tzdata>=2024.1
+pytest>=8.0                # tests
+
+# Optional, for real AI image matching (CLIP via ONNX, no PyTorch). Install, then run:  python download_models.py
+# fastembed>=0.4

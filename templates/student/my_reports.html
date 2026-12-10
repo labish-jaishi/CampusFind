@@ -1,6 +1,12 @@
-{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}My Reports{% endblock %}
-{% macro tbl(kind, rows) %}<div class="tablewrap"><table><tr><th>Item</th><th>Category</th><th>Date</th><th>Status</th><th></th></tr>
-{% for r in rows %}<tr><td><a href="{{ url_for('student.report_detail', kind=kind, item_id=r.id) }}">{{ r.title }}</a></td><td>{{ r.category }}</td><td>{{ r.event_date }}</td><td>{{ badge(r.status) }}</td>
-<td>{% if r.status == 'open' %}<form method="post" class="inline" data-confirm="Withdraw this report?" action="{{ url_for('student.withdraw', kind=kind, item_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Withdraw</button></form>{% endif %}</td></tr>
-{% else %}<tr><td colspan="5" class="muted">No reports yet.</td></tr>{% endfor %}</table></div>{% endmacro %}
+{% extends "dash.html" %}{% from "_macros.html" import badge, state_badge %}{% block title %}My Reports{% endblock %}
+{% macro tbl(kind, rows) %}<div class="tablewrap"><table><tr><th></th><th>Item</th><th>Category</th><th>{{ 'Lost' if kind == 'lost' else 'Found' }} on</th><th>Reported on</th><th>Status</th><th></th></tr>
+{% for r in rows %}<tr><td class="thumbcell">{% if r.image %}<img class="thumb" src="{{ url_for('static', filename='uploads/' + r.image) }}" alt="">{% else %}<span class="thumb ph">{{ category_icons.get(r.category, '📦') }}</span>{% endif %}</td>
+<td><a href="{{ url_for('student.report_detail', kind=kind, item_id=r.id) }}">{{ r.title }}</a></td><td>{{ r.category }}</td><td>{{ r.event_date|day_date }}{% if r.event_time %}<div class="small muted">{{ r.event_time|clock }}</div>{% endif %}</td>
+<td class="small">{{ r.created_at|local_date }}<div class="muted">{{ r.created_at|local_time }}</div></td>
+<td>{{ state_badge(r) }}{% if r.verification != 'verified' %} {{ badge(r.verification) }}{% endif %}{% if r.verification == 'pending' %}<div class="small muted">Waiting for admin</div>{% elif r.verification == 'rejected' %}<div class="small muted">{{ r.admin_note or 'Edit and resubmit' }}</div>{% endif %}</td>
+<td>{% if r.status == 'open' and r.is_active %}<a class="btn sm" href="{{ url_for('student.edit_report', kind=kind, item_id=r.id) }}">Edit</a>
+{% if kind == 'lost' %}<form method="post" class="inline" data-confirm="Close this report as recovered?" action="{{ url_for('student.mark_recovered', item_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm ok">Got it back</button></form>{% endif %}
+<form method="post" class="inline" data-confirm="Withdraw this report?" action="{{ url_for('student.withdraw', kind=kind, item_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Withdraw</button></form>
+{% elif r.status == 'open' %}<form method="post" class="inline" action="{{ url_for('student.renew', kind=kind, item_id=r.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm">Renew</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No reports yet.</td></tr>{% endfor %}</table></div>{% endmacro %}
 {% block content %}<h3>Lost reports</h3>{{ tbl('lost', lost) }}<h3>Found reports</h3>{{ tbl('found', found) }}{% endblock %}

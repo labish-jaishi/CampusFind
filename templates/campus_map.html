@@ -1,0 +1,11 @@
+{% extends "dash.html" if g.user else "base.html" %}{% block title %}Campus Map{% endblock %}
+{% block content %}<div {% if not g.user %}class="wrap" style="padding-top:24px;padding-bottom:30px"{% endif %}>
+<p class="muted">A schematic map of the campus (edit <code>campus.py</code> to match your layout). Each box shows live lost (red) and found (green) reports for that building. Click a building to list them.</p>
+<svg class="mapsvg" viewBox="0 0 760 420" role="img" aria-label="Campus map">
+  <rect x="0" y="0" width="760" height="420" fill="#f4f8fd"/>
+  {% for name, (x, y, w, h) in layout.items() %}{% set c = counts.get(name, {'lost': 0, 'found': 0}) %}
+  <a href="{{ url_for('student.browse', type='found', building=name, status='all') }}"><rect x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" rx="14" fill="#e3efff" stroke="#2f6fdb" stroke-width="2"/>
+    <text x="{{ x + w/2 }}" y="{{ y + 30 }}" text-anchor="middle" font-size="15" font-weight="700" fill="#0b2a55">{{ name }}</text>
+    <circle cx="{{ x + w/2 - 32 }}" cy="{{ y + h - 24 }}" r="13" fill="#dc2626"/><text x="{{ x + w/2 - 32 }}" y="{{ y + h - 19 }}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">{{ c.lost }}</text>
+    <circle cx="{{ x + w/2 + 32 }}" cy="{{ y + h - 24 }}" r="13" fill="#16a34a"/><text x="{{ x + w/2 + 32 }}" y="{{ y + h - 19 }}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">{{ c.found }}</text></a>{% endfor %}
+</svg><p class="small muted">Only reports that have a building selected are counted. Red = lost, green = found.</p></div>{% endblock %}

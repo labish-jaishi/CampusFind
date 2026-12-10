@@ -1,13 +1,18 @@
-{% extends "dash.html" %}{% from "_macros.html" import level %}{% block title %}Dashboard{% endblock %}
+{% extends "dash.html" %}{% from "_macros.html" import level, feed_grid, sim_bar, icon %}{% block title %}Dashboard{% endblock %}
 {% block content %}
-<h2>Welcome, {{ g.user.name.split()[0] }} 👋</h2>
+<h2>Welcome, {{ (g.user.name|first_name) }} 👋</h2>
 <div class="stat-grid">
-  <div class="stat"><b>{{ stats.lost }}</b><span>Total Lost Reports</span></div><div class="stat ok"><b>{{ stats.found }}</b><span>Total Found Reports</span></div>
-  <div class="stat"><b>{{ stats.matches }}</b><span>Potential Matches</span></div><div class="stat pend"><b>{{ stats.pending }}</b><span>Pending Claims</span></div>
-  <div class="stat ok"><b>{{ stats.returned }}</b><span>Returned Items</span></div></div>
-<p><a class="btn" href="{{ url_for('student.report', kind='lost') }}">Report Lost Item</a> <a class="btn alt" href="{{ url_for('student.report', kind='found') }}">Report Found Item</a></p>
-<div class="charts"><div class="card"><h3>Top AI match suggestions</h3>
-  {% for m in matches %}<p><b>{{ m.lost_title }}</b> ↔ <b>{{ m.found_title }}</b><br>{{ level(m.score) }} {{ m.score|pct }}</p>{% else %}<p class="muted">No strong matches yet. We will notify you when one appears.</p>{% endfor %}
+  <div class="stat"><b>{{ stats.lost }}</b><span>Total Lost Items</span></div><div class="stat ok"><b>{{ stats.found }}</b><span>Total Found Items</span></div>
+  <div class="stat pend"><b>{{ stats.matches }}</b><span>Possible Matches (mine)</span></div><div class="stat ok"><b>{{ stats.returned }}</b><span>Successfully Returned</span></div>
+  <div class="stat"><b>{{ stats.active }}</b><span>My Active Reports</span></div><div class="stat pend"><b>{{ stats.pending }}</b><span>My Pending Claims</span></div></div>
+<p><a class="btn" href="{{ url_for('student.report', kind='lost') }}">Report Lost Item</a> <a class="btn alt" href="{{ url_for('student.report', kind='found') }}">Report Found Item</a>
+  <a class="btn alt" href="{{ url_for('messaging.inbox') }}">Messages{% if stats.unread_msgs %} ({{ stats.unread_msgs }} new){% endif %}</a></p>
+{% if photos %}<section class="card"><h3>Recent lost &amp; found photographs</h3><div class="gallery">{% for p in photos %}<a href="{{ url_for('student.found_detail', item_id=p.id) if p.kind == 'found' else url_for('student.lost_detail', item_id=p.id) }}" title="{{ p.title }}"><img src="{{ url_for('static', filename='uploads/' + p.image) }}" alt="{{ p.title }}" style="height:96px;width:130px"></a>{% endfor %}</div></section>{% endif %}
+<section class="card feedbox"><div class="feedhead"><div><h3>Campus feed</h3><p class="muted small">Everything recently reported on campus. Private details are never shown.</p></div>
+  <div><a class="btn sm alt" href="{{ url_for('student.browse', type='lost') }}">Browse lost</a> <a class="btn sm alt" href="{{ url_for('student.browse') }}">Browse found</a> <a class="btn sm alt" href="{{ url_for('campus_map') }}">Campus map</a></div></div>
+  {{ feed_grid(feed, "No reports yet. Be the first to report an item!") }}</section>
+<div class="charts"><div class="card"><h3>AI-recommended matches</h3>
+  {% for m in matches %}<p><a href="{{ url_for('student.match_detail', match_id=m.id) }}"><b>{{ m.lost_title }}</b> ↔ <b>{{ m.found_title }}</b></a><br>{{ level(m.score) }} {{ m.score|pct }}</p>{% else %}<p class="muted">No matches yet. We will notify you automatically when one appears.</p>{% endfor %}
   <a href="{{ url_for('student.matches') }}">All suggestions →</a></div>
-  <div class="card"><h3>Recent notifications</h3>{% for n in notes %}<p class="small">{{ '●' if not n.is_read }} {{ n.message }}</p>{% else %}<p class="muted">Nothing yet.</p>{% endfor %}
-  <a href="{{ url_for('student.notifications') }}">Open notification center →</a></div></div>{% endblock %}
+  <div class="card"><h3>Recent notifications</h3>{% for n in notes %}<p class="small">{{ '●' if not n.is_read else '○' }} <a href="{{ url_for('student.notification_open', note_id=n.id) }}">{{ n.message }}</a><br><span class="muted">{{ n.created_at|local_date }}, {{ n.created_at|local_time }}</span></p>{% else %}<p class="muted">Nothing yet.</p>{% endfor %}
+  <a href="{{ url_for('student.notifications') }}">Open notification centre →</a></div></div>{% endblock %}

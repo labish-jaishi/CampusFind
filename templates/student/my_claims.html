@@ -1,4 +1,9 @@
 {% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}My Claims{% endblock %}
-{% block content %}<div class="tablewrap"><table><tr><th>Item</th><th>Submitted</th><th>Status</th><th>Note</th></tr>
-{% for c in claims %}<tr><td><a href="{{ url_for('student.found_detail', item_id=c.found_id) }}">{{ c.title }}</a></td><td>{{ c.created_at }}</td><td>{{ badge(c.status) }}</td><td>{{ c.admin_note or '' }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">No claims yet.</td></tr>{% endfor %}</table></div>{% endblock %}
+{% block content %}{% if to_review %}<h3>Claims on items I found</h3><div class="tablewrap"><table><tr><th>Item</th><th>Submitted</th><th>Status</th><th></th></tr>
+{% for c in to_review %}<tr><td>{{ c.title }}</td><td class="small">{{ c.created_at|local_date }}, {{ c.created_at|local_time }}</td><td>{{ badge(c.status) }}{% if c.needs_admin and c.status == 'pending' %}<div class="small muted">with administrator</div>{% endif %}</td>
+<td><a class="btn sm" href="{{ url_for('handover.claim_view', claim_id=c.id) }}">{{ 'Review claim' if c.status == 'pending' else 'Open' }}</a>{% if c.status in ('approved','returned') %} <a class="btn sm alt" href="{{ url_for('handover.view', claim_id=c.id) }}">Handover</a>{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
+<h3>My claims</h3><div class="tablewrap"><table><tr><th>Item</th><th>Submitted</th><th>Status</th><th>Returned on</th><th>Note</th><th></th></tr>
+{% for c in claims %}<tr><td><a href="{{ url_for('student.found_detail', item_id=c.found_id) }}">{{ c.title }}</a></td><td class="small">{{ c.created_at|local_date }}, {{ c.created_at|local_time }}</td><td>{{ badge(c.status) }}{% if c.disputed %}<div class="small muted">dispute open</div>{% endif %}</td>
+<td class="small">{% if c.returned_at %}{{ c.returned_at|local_date }}, {{ c.returned_at|local_time }}{% else %}—{% endif %}</td><td>{{ c.admin_note or '' }}</td>
+<td><a class="btn sm alt" href="{{ url_for('handover.claim_view', claim_id=c.id) }}">Details</a>{% if c.status in ('approved','returned') %} <a class="btn sm" href="{{ url_for('handover.view', claim_id=c.id) }}">Handover</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No claims yet.</td></tr>{% endfor %}</table></div>{% endblock %}

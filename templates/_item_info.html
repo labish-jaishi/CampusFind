@@ -1,0 +1,10 @@
+{# public facts of a report; private_details is never part of the data passed here #}
+{% from "_macros.html" import stamp, gallery %}
+<div class="meta">
+  <div><span>Category</span>{{ item.category }}</div><div><span>{{ 'Lost' if item.kind == 'lost' else 'Found' }} at</span>📍 {{ location_text(item) }}</div>
+  <div><span>{{ 'Lost' if item.kind == 'lost' else 'Found' }} on</span>{{ item.event_date|day_date }}{% if item.event_time %} · about {{ item.event_time|clock }}{% endif %}</div>
+  {% if item.color %}<div><span>Colour</span>{{ item.color }}</div>{% endif %}{% if item.brand %}<div><span>Brand</span>{{ item.brand }}</div>{% endif %}
+  <div><span>Reported by</span>{{ (item.reporter|first_name) }}</div></div>
+<div><div class="stamp"><span class="muted small">Reported on</span><b>{{ item.created_at|local_date }}</b><span class="small">Time: {{ item.created_at|local_time }}</span></div>
+  {% if item.updated_at and item.updated_at != item.created_at %}<div class="stamp"><span class="muted small">Last updated</span><b>{{ item.updated_at|local_date }}</b><span class="small">Time: {{ item.updated_at|local_time }}</span></div>{% endif %}
+  {% if item.returned_at %}<div class="stamp"><span class="muted small">{{ 'Recovered' if item.outcome == 'recovered' else 'Returned' }} on</span><b>{{ item.returned_at|local_date }}</b><span class="small">Time: {{ item.returned_at|local_time }}</span></div>{% endif %}</div>

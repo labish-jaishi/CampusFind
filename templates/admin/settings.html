@@ -1,8 +1,20 @@
 {% extends "dash.html" %}{% block title %}System Settings{% endblock %}
 {% block content %}<div class="charts"><form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<h3>Matching and alerts</h3>
 <label>Match alert threshold (%)<input type="number" name="alert_threshold" min="10" max="90" value="{{ threshold }}" required></label>
-<label><input type="checkbox" name="registration_open" {{ 'checked' if reg }} style="width:auto"> Allow new student registrations</label>
+<h3>Workflow</h3>
+<label class="chk"><input type="checkbox" name="require_report_verification" {{ 'checked' if cfg.require_report_verification == '1' }} style="width:auto"> Administrator must approve every new report <span class="muted small">(off = reports go live and are matched immediately)</span></label><br>
+<label>Who reviews ownership claims?<select name="claim_mode"><option value="peer" {{ 'selected' if cfg.claim_mode == 'peer' }}>The finder (administrators only handle flagged or disputed claims)</option><option value="admin" {{ 'selected' if cfg.claim_mode == 'admin' }}>An administrator reviews every claim</option></select></label>
+<label>Categories that always need an administrator on claims<input name="review_categories" maxlength="200" value="{{ cfg.review_categories }}" placeholder="ID Cards,Electronics"></label>
+<label>Reports become inactive after (days, 0 = never)<input type="number" name="expiry_days" min="0" max="3650" value="{{ cfg.expiry_days }}"></label>
+<h3>Institution</h3>
+<label>Timezone (IANA name)<input name="timezone" value="{{ cfg.timezone }}" placeholder="Asia/Kolkata"></label>
+<label>Required e-mail domain for registration (optional)<input name="email_domain" maxlength="100" value="{{ cfg.email_domain }}" placeholder="college.edu"></label>
+<label class="chk"><input type="checkbox" name="registration_open" {{ 'checked' if reg }} style="width:auto"> Allow new registrations</label><br>
 <label>Administrator contact shown by the chatbot<input name="admin_contact" maxlength="300" value="{{ contact }}" placeholder="e.g. Room 101, admin@college.edu"></label>
 <button class="btn">Save settings</button></form>
-<div class="card"><h3>System status</h3><p>Chatbot mode: <b>{{ 'Claude API' if api_on else 'Rule-based fallback' }}</b></p><p class="small muted">Set the ANTHROPIC_API_KEY environment variable to enable the API chatbot.</p>
-<h3>Recent administrator activity</h3>{% for a in activity %}<p class="small"><span class="muted">{{ a.created_at }}</span> {{ a.name }}: {{ a.action }} {{ a.detail }}</p>{% else %}<p class="muted">No activity yet.</p>{% endfor %}</div></div>{% endblock %}
+<div class="card"><h3>System status</h3>
+<p>Image matching: <b>{{ ai.label }}</b></p>{% if not ai.is_ai %}<p class="small muted">This is not AI image matching. Install the CLIP model to enable it: <code>pip install fastembed</code> then <code>python download_models.py</code>.{% if ai.error %}<br>Reason: {{ ai.error }}{% endif %}</p>{% endif %}
+<p>Chatbot mode: <b>{{ 'Claude API' if api_on else 'Rule-based fallback' }}</b></p><p class="small muted">Set the ANTHROPIC_API_KEY environment variable to enable the API chatbot.</p>
+<form method="post" action="{{ url_for('admin.expire_now') }}" data-confirm="Make all reports older than the limit inactive now?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Run report expiry now</button></form>
+<h3>Recent administrator activity</h3>{% for a in activity %}<p class="small"><span class="muted">{{ a.created_at|local_date }} {{ a.created_at|local_time }}</span> {{ a.name }}: {{ a.action }} {{ a.detail }}</p>{% else %}<p class="muted">No activity yet.</p>{% endfor %}</div></div>{% endblock %}

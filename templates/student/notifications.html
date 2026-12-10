@@ -1,5 +1,9 @@
 {% extends "dash.html" %}{% block title %}Notifications{% endblock %}
-{% block content %}{% if rows %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Mark all as read</button></form><br>{% endif %}
-{% for n in rows %}<div class="card" {% if not n.is_read %}style="border-left:5px solid var(--blue)"{% endif %}>{% if n.link %}<a href="{{ n.link }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}
-<div class="muted small">{{ n.created_at }}{% if not n.is_read %} · <b>new</b>{% endif %}</div></div>
-{% else %}<p class="muted">No notifications yet.</p>{% endfor %}{% endblock %}
+{% set icons = {'match':'🎯','message':'💬','claim':'📋','handover':'🤝','system':'⚙️','admin':'🛡️','general':'🔔'} %}
+{% block content %}<div class="tabs"><a class="tab {{ 'on' if only != 'unread' }}" href="{{ url_for('student.notifications') }}">All</a><a class="tab {{ 'on' if only == 'unread' }}" href="{{ url_for('student.notifications', filter='unread') }}">Unread <em>{{ unread_count() }}</em></a></div>
+{% if rows and unread_count() %}<form method="post" style="margin-bottom:14px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Mark all as read</button></form>{% endif %}
+<div class="notes">{% for n in rows %}<div class="n {{ 'unread' if not n.is_read }}"><div class="ic">{{ icons.get(n.kind, '🔔') }}</div>
+<div class="t">{% if n.link %}<a href="{{ url_for('student.notification_open', note_id=n.id) }}">{{ n.message }}</a>{% else %}{{ n.message }}{% endif %}
+<div class="muted small">{{ n.created_at|local_date }} · {{ n.created_at|local_time }}{% if not n.is_read %} · <b>new</b>{% endif %}</div></div>
+{% if not n.is_read %}<form method="post" action="{{ url_for('student.notification_read', note_id=n.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Mark read</button></form>{% endif %}</div>
+{% else %}<p class="muted">No notifications yet.</p>{% endfor %}</div>{% endblock %}

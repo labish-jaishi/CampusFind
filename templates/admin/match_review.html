@@ -1,0 +1,24 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge, level %}{% block title %}Verify Lost &amp; Found Pair{% endblock %}
+{% macro side(kind, t, cat, desc, loc, date, img, private, user, usn, email, ver, status) %}
+<div class="card"><span class="badge b-{{ kind }}">{{ kind }}</span> {{ badge(ver) }} {{ badge(status) }}
+  <h3>{{ t }}</h3>{% if img %}<img src="{{ url_for('static', filename='uploads/' + img) }}" alt="" style="max-width:220px;border-radius:12px">{% endif %}
+  <p>{{ desc }}</p><p class="muted small">{{ cat }} · 📍 {{ loc }} · {{ date }}</p>
+  <p class="small">Reported by <b>{{ user }}</b> ({{ usn }}, {{ email }})</p>
+  <h4>Private details</h4><p class="private">{{ private or '— none recorded —' }}</p></div>
+{% endmacro %}
+{% block content %}
+<p class="muted">Step 2 of 3. Compare the owner's lost report with the finder's found report. Confirming links them, approves the owner's claim and notifies both students.</p>
+<div class="card"><b>AI match score: {{ m.score|pct }}</b> {{ level(m.score) }} {% if m.review != 'new' %}{{ badge('approved' if m.review == 'confirmed' else 'rejected') }} <span class="small muted">{{ m.review }}</span>{% endif %}
+  <p class="small muted">Similarity between the two private-detail texts: <b>{{ ((sim or 0)*100)|round|int }}%</b>{% if sim is none %} (one side has no private details){% endif %}. This is only a hint; you decide.</p></div>
+<div class="charts">
+  {{ side('lost', m.l_title, m.l_cat, m.l_desc, m.l_loc, m.l_date, m.l_img, m.l_private, m.l_user, m.l_usn, m.l_email, m.l_ver, m.l_status) }}
+  {{ side('found', m.f_title, m.f_cat, m.f_desc, m.f_loc, m.f_date, m.f_img, m.f_private, m.f_user, m.f_usn, m.f_email, m.f_ver, m.f_status) }}
+</div>
+{% if ready %}
+{% if open_claim %}<p class="flash ok">The lost-item owner already has a pending claim #{{ open_claim.id }} for this found item; confirming will approve it.</p>{% endif %}
+<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Note to students (optional)<input name="note" maxlength="300" placeholder="e.g. Collect from the admin office, Block A, 10am-4pm"></label>
+  <button class="btn ok" formaction="{{ url_for('admin.match_decide', match_id=m.id, action='confirm') }}">Confirm: same item, verify both</button>
+  <button class="btn bad" formaction="{{ url_for('admin.match_decide', match_id=m.id, action='dismiss') }}">Not a match</button></form>
+{% else %}<p class="muted">This pair cannot be decided now (already reviewed, or a report is not verified/open).</p>{% endif %}
+<p><a href="{{ url_for('admin.matches') }}">← Back to match monitoring</a></p>{% endblock %}

@@ -1,13 +1,19 @@
-{% extends "dash.html" %}{% from "_macros.html" import bars %}{% block title %}Admin Dashboard{% endblock %}
+{% extends "dash.html" %}{% from "_macros.html" import bars, feed_grid, sim_bar %}{% block title %}Admin Dashboard{% endblock %}
 {% block content %}
 <div class="stat-grid">
-  <div class="stat"><b>{{ stats.students }}</b><span>Registered Students</span></div><div class="stat"><b>{{ stats.lost }}</b><span>Lost Reports</span></div>
-  <div class="stat ok"><b>{{ stats.found }}</b><span>Found Reports</span></div><div class="stat"><b>{{ stats.matches }}</b><span>Potential Matches</span></div>
-  <div class="stat pend"><b>{{ stats.pending }}</b><span>Pending Claims</span></div><div class="stat ok"><b>{{ stats.approved }}</b><span>Approved Claims</span></div>
-  <div class="stat bad"><b>{{ stats.rejected }}</b><span>Rejected Claims</span></div><div class="stat ok"><b>{{ stats.returned }}</b><span>Returned Items</span></div></div>
+  <div class="stat"><b>{{ stats.users }}</b><span>Total Users</span></div><div class="stat"><b>{{ stats.students }}</b><span>Students</span></div><div class="stat"><b>{{ stats.faculty }}</b><span>Faculty Members</span></div><div class="stat"><b>{{ stats.staff }}</b><span>Admin Staff</span></div>
+  <div class="stat"><b>{{ stats.lost }}</b><span>Lost Reports</span></div><div class="stat ok"><b>{{ stats.found }}</b><span>Found Reports</span></div><div class="stat ok"><b>{{ stats.returned }}</b><span>Successfully Returned</span></div>
+  <a class="stat bad" href="{{ url_for('admin.claims', status='review') }}" style="text-decoration:none"><b>{{ stats.disputes }}</b><span>Disputed / Flagged Claims</span></a>
+  <a class="stat pend" href="{{ url_for('admin.flags') }}" style="text-decoration:none"><b>{{ stats.flags }}</b><span>Reported Items</span></a>
+  {% if stats.to_verify %}<a class="stat pend" href="{{ url_for('admin.reports') }}" style="text-decoration:none"><b>{{ stats.to_verify }}</b><span>Reports to Verify</span></a>{% endif %}</div>
 <div class="charts">
   <div class="card chart"><h3>Lost vs Found Items</h3>{{ bars(charts.lost_vs_found) }}</div>
-  <div class="card chart"><h3>Claim Approval Statistics</h3>{{ bars(charts.claims) }}</div></div>
-<div class="card"><h3>Claims waiting for verification</h3>
-{% for c in pending %}<p><a href="{{ url_for('admin.verify', claim_id=c.id) }}">{{ c.title }}</a> — {{ c.name }} <span class="muted small">{{ c.created_at }}</span></p>{% else %}<p class="muted">No pending claims.</p>{% endfor %}
-<a href="{{ url_for('admin.analytics') }}">Full reports and analytics →</a></div>{% endblock %}
+  <div class="card"><h3>Matching statistics</h3><p class="small">AI mode: <b>{{ ai.label }}</b></p><p>Stored matches: <b>{{ match_stats.total }}</b> · with photo similarity: <b>{{ match_stats.with_image }}</b></p>{{ sim_bar('Average match score', match_stats.avg) }}<p>Approved / returned claims: <b>{{ match_stats.confirmed }}</b></p></div>
+  <div class="card"><h3>Frequently lost categories</h3>{% set top = (insight.categories|map(attribute=1)|max) or 1 %}{% for name, n in insight.categories %}<div class="hbar"><span>{{ name }}</span><div class="bar"><i style="width:{{ (n/top*100)|round|int }}%"></i></div><b>{{ n }}</b></div>{% else %}<p class="muted">No data yet.</p>{% endfor %}</div>
+  <div class="card"><h3>Common campus locations</h3>{% set topl = (insight.locations|map(attribute=1)|max) or 1 %}{% for name, n in insight.locations %}<div class="hbar"><span>{{ name }}</span><div class="bar"><i style="width:{{ (n/topl*100)|round|int }}%"></i></div><b>{{ n }}</b></div>{% else %}<p class="muted">No data yet.</p>{% endfor %}</div></div>
+<div class="card"><h3>Recent activity</h3>{% for kind, when, text in activity %}<p class="small"><span class="muted">{{ when|local_date }}, {{ when|local_time }}</span> · {{ text }}</p>{% else %}<p class="muted">Nothing yet.</p>{% endfor %}<a href="{{ url_for('admin.activity') }}">Full activity history →</a></div>
+<div class="card"><h3>Claims that need an administrator</h3>
+{% for c in pending %}<p><a href="{{ url_for('admin.verify', claim_id=c.id) }}">{{ c.title }}</a> — {{ c.name }} <span class="muted small">{{ c.created_at|local_date }}, {{ c.created_at|local_time }}</span></p>{% else %}<p class="muted">Nothing waiting. Ordinary claims are reviewed by the finder.</p>{% endfor %}
+<a href="{{ url_for('admin.analytics') }}">Full reports and analytics →</a></div>
+<section class="card feedbox"><div class="feedhead"><div><h3>Latest lost &amp; found reports</h3></div><div><a class="btn sm alt" href="{{ url_for('admin.items', kind='lost') }}">Manage lost</a> <a class="btn sm alt" href="{{ url_for('admin.items', kind='found') }}">Manage found</a></div></div>
+  {{ feed_grid(feed, "No reports yet.") }}</section>{% endblock %}

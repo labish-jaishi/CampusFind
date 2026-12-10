@@ -1,0 +1,19 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}Claim review{% endblock %}
+{% block content %}
+<div class="card"><h3>Claim for “{{ c.found_title }}” {{ badge(c.status) }}</h3>
+  <p class="small muted">Submitted {{ c.created_at|local_date }}, {{ c.created_at|local_time }}{% if c.finder_decision_at %} · finder decided {{ c.finder_decision_at|local_date }}, {{ c.finder_decision_at|local_time }}{% endif %}</p>
+  {% if role == 'finder' %}<p><b>{{ (c.claimant|first_name) }}</b> says this item is theirs. Read their explanation and private proof, compare it with what you saw, and decide. Only you and CampusFind administrators can see this.</p>
+  {% else %}<p>Your claim for this item. The finder ({{ (c.finder|first_name) }}) reviews your private proof.</p>{% endif %}
+  {% if c.needs_admin or admin_mode %}<div class="flash">This claim is being reviewed by an administrator{% if c.flag_reason and not admin_mode %}: {{ c.flag_reason }}{% endif %}.</div>{% endif %}
+  {% if c.disputed %}<div class="flash">A dispute is open; an administrator will review it.</div>{% endif %}</div>
+<div class="two"><div class="card"><h3>Owner's explanation</h3><p>{{ c.explanation }}</p><h3>Owner's private proof</h3><p class="private">{{ c.proof }}</p></div>
+{% if role == 'finder' %}<div class="card"><h3>Your private details (only you see these)</h3><p class="private">{{ c.finder_private or '— you did not record any —' }}</p>
+  <p class="small muted">Do these match the proof? Typical clues: marks, contents, serial numbers, lock-screen picture.</p></div>
+{% else %}<div class="card"><h3>The found item</h3><p>{{ c.found_description }}</p><p class="muted small">📍 {{ c.found_location }} · {{ c.found_date|day_date }}</p></div>{% endif %}</div>
+{% if c.status == 'approved' %}<p><a class="btn" href="{{ url_for('handover.view', claim_id=c.id) }}">Go to handover</a></p>
+{% elif c.status == 'returned' %}<div class="flash ok">Returned {{ c.returned_at|local_date }}, {{ c.returned_at|local_time }}. <a href="{{ url_for('handover.view', claim_id=c.id) }}">View handover record</a></div>{% endif %}
+{% if can_decide %}<form class="card form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Note to the owner (optional)<input name="note" maxlength="300"></label>
+  <button class="btn ok" formaction="{{ url_for('handover.decide', claim_id=c.id, action='accept') }}">Accept claim: arrange handover</button>
+  <button class="btn bad" formaction="{{ url_for('handover.decide', claim_id=c.id, action='reject') }}">Decline claim</button></form>{% endif %}
+{% if c.status == 'rejected' %}<div class="card"><p>Claim declined{% if c.finder_note %}: {{ c.finder_note }}{% elif c.admin_note %}: {{ c.admin_note }}{% endif %}.</p>
+  {% if can_dispute %}<form class="form" method="post" action="{{ url_for('handover.dispute', claim_id=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Think this is wrong? Ask an administrator to review<textarea name="reason" rows="2" maxlength="500" required></textarea></label><button class="btn alt">Dispute decision</button></form>{% endif %}</div>{% endif %}{% endblock %}

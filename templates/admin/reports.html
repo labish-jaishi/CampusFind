@@ -1,0 +1,23 @@
+{% extends "dash.html" %}{% from "_macros.html" import badge %}{% block title %}Verify Reports{% endblock %}
+{% block content %}
+<p class="muted">Step 1 of 3. A new lost or found report stays <b>hidden and unmatched</b> until you approve it. Check the details and private details look genuine, then approve or reject.</p>
+<form class="filters" method="get">
+  <select name="status" aria-label="Status">{% for s in ['pending','verified','rejected'] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ s|capitalize }}</option>{% endfor %}</select>
+  <select name="kind" aria-label="Type"><option value="">Lost and found</option><option value="lost" {{ 'selected' if kind == 'lost' }}>Lost only</option><option value="found" {{ 'selected' if kind == 'found' }}>Found only</option></select>
+  <button class="btn sm">Filter</button></form>
+{% for r in rows %}
+<div class="card"><span class="badge b-{{ r.kind }}">{{ r.kind }}</span> {{ badge(r.verification) }}
+  <h3>{{ r.title }} <span class="muted small">#{{ r.id }} · {{ r.category }}</span></h3>
+  <div style="display:flex;gap:16px;flex-wrap:wrap">
+    {% if r.image %}<img src="{{ url_for('static', filename='uploads/' + r.image) }}" alt="" style="max-width:200px;border-radius:12px;align-self:flex-start">{% endif %}
+    <div style="flex:1;min-width:240px"><p>{{ r.description }}</p>
+      <p class="muted small">📍 {{ r.location }} · {{ r.event_date }} · reported by <b>{{ r.reporter }}</b> ({{ r.reporter_usn }}) on {{ r.created_at }}</p>
+      <p class="private"><b>Private details:</b> {{ r.private_details or '— none given —' }}</p>
+      {% if r.admin_note %}<p class="muted small">Admin note: {{ r.admin_note }}</p>{% endif %}</div></div>
+  {% if r.verification == 'pending' %}
+  <form class="form" method="post" style="margin-top:12px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Note to student (optional, shown if rejected)<input name="note" maxlength="300"></label>
+    <button class="btn ok" formaction="{{ url_for('admin.review_report', kind=r.kind, item_id=r.id, action='approve') }}">Approve &amp; publish</button>
+    <button class="btn bad" formaction="{{ url_for('admin.review_report', kind=r.kind, item_id=r.id, action='reject') }}">Reject</button></form>
+  {% endif %}</div>
+{% else %}<p class="muted">No {{ status }} reports.</p>{% endfor %}{% endblock %}

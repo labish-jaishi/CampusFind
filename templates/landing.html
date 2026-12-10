@@ -1,4 +1,4 @@
-{% extends "base.html" %}{% from "_macros.html" import icon, hero_art %}
+{% extends "base.html" %}{% from "_macros.html" import icon, hero_art, item_card %}
 {% block title %}Lost Today, Found Tomorrow{% endblock %}
 {% block content %}
 <section class="hero"><div class="wrap">
@@ -16,6 +16,10 @@
 <section class="s band"><div class="wrap"><div class="stats3 reveal">
   <div><b>{{ stats.lost }}</b>lost reports</div><div><b>{{ stats.found }}</b>found reports</div><div><b>{{ stats.returned }}</b>items returned</div>
 </div></div></section>
+
+{% if latest %}<section class="s"><div class="wrap"><h2>Recently found on campus</h2><p class="sub">Is one of these yours? Log in and submit a claim with private proof.</p>
+  <div class="items">{% for it in latest %}{{ item_card(it, claim=False) }}{% endfor %}</div>
+  <p style="text-align:center;margin-top:20px"><a class="btn alt" href="{{ url_for('student.browse') }}">See all found items →</a></p></div></section>{% endif %}
 
 <section class="s" id="features"><div class="wrap">
   <h2>Everything you need to get belongings back</h2><p class="sub">Built for colleges: structured reports, tolerant AI matching and an administrator who verifies every handover.</p>

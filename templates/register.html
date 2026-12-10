@@ -1,11 +1,12 @@
 {% extends "base.html" %}{% block title %}Register{% endblock %}
-{% block content %}<div class="wrap"><div class="auth card" style="max-width:640px"><h1>Create your account</h1>
+{% block content %}<div class="wrap"><div class="auth card" style="max-width:660px"><h1>Create your account</h1><p class="muted small">Students, faculty and administrative staff can all register. No administrator approval is needed.</p>
 <form class="form" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>I am a<select name="user_type" id="user-type">{% for k, v in user_types.items() %}<option value="{{ k }}" {{ 'selected' if form.get('user_type', 'student') == k }}>{{ v }}</option>{% endfor %}</select></label>
   <div class="cols2"><label>Full Name<input name="name" value="{{ form.get('name','') }}" required></label>
-  <label>Student USN / ID<input name="usn" value="{{ form.get('usn','') }}" required placeholder="e.g. 1CR25AI001"></label></div>
+  <label>USN (students) / Employee ID<input name="usn" value="{{ form.get('usn','') }}" required placeholder="e.g. 1CR25AI001 or EMP-2041"></label></div>
   <label>College Email<input type="email" name="email" value="{{ form.get('email','') }}" required></label>
   <div class="cols2"><label>Department<select name="department" required><option value="">Choose…</option>{% for d in departments %}<option {{ 'selected' if d == form.get('department') }}>{{ d }}</option>{% endfor %}</select></label>
-  <label>Semester<select name="semester" required><option value="">Choose…</option>{% for s in range(1, 9) %}<option {{ 'selected' if form.get('semester') == s|string }}>{{ s }}</option>{% endfor %}</select></label></div>
+  <label>Semester <span class="muted small">(students only)</span><select name="semester"><option value="">—</option>{% for s in range(1, 9) %}<option {{ 'selected' if form.get('semester') == s|string }}>{{ s }}</option>{% endfor %}</select></label></div>
   <div class="cols2"><label>Password<input type="password" name="password" required autocomplete="new-password"></label>
   <label>Confirm Password<input type="password" name="confirm" required autocomplete="new-password"></label></div>
   <p class="small muted">At least 8 characters with a letter and a number.</p><button class="btn">Register</button>

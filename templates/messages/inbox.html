@@ -1,0 +1,7 @@
+{% extends "dash.html" %}{% block title %}Messages{% endblock %}
+{% block content %}<p class="muted">Contact requests and messages between owners and finders. Only the two people in a conversation can read it, and e-mail addresses or phone numbers are shared only if someone chooses to.</p>
+{% for c in rows %}{% set other = c.finder_name if g.user.id == c.owner_id else c.owner_name %}
+<a class="card" href="{{ url_for('messaging.thread', cid=c.id) }}" style="display:block;text-decoration:none;color:inherit{% if c.unread %};border-left:5px solid var(--blue){% endif %}">
+  <b>{{ (other|first_name) }}</b> · about <b>{{ c.topic or 'an item' }}</b> <span class="pill">{{ 'request received' if c.status == 'pending' and c.initiated_by != g.user.id else 'request sent' if c.status == 'pending' else c.status }}</span>{% if c.unread %} <span class="badge b-lost">{{ c.unread }} new</span>{% endif %}
+  <div class="small muted" style="margin-top:4px">{{ (c.last_body or '')[:110] }}</div><div class="small muted">{{ c.last_message_at|local_date }}, {{ c.last_message_at|local_time }}</div></a>
+{% else %}<p class="muted">No conversations yet. Open a match or an item and choose <b>Contact Finder</b> / <b>Contact Owner</b>.</p>{% endfor %}{% endblock %}

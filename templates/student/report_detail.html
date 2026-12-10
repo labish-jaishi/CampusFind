@@ -1,13 +1,16 @@
-{% extends "dash.html" %}{% from "_macros.html" import badge, level %}{% block title %}{{ item.title }}{% endblock %}
-{% block content %}<div class="card"><span class="badge b-{{ kind }}">{{ kind }}</span> {{ badge(item.status) }}<h2>{{ item.title }}</h2>
-{% if item.image %}<img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="" style="max-width:300px;border-radius:12px">{% endif %}
-<p>{{ item.description }}</p><p class="muted">{{ item.category }} · 📍 {{ item.location }} · {{ item.event_date }}</p>
+{% extends "dash.html" %}{% from "_macros.html" import badge, state_badge, gallery, timeline, level, sim_bar %}{% block title %}{{ item.title }}{% endblock %}
+{% block content %}<div class="card"><span class="badge b-{{ kind }}">{{ kind }}</span> {{ state_badge(item) }}<h2>{{ item.title }}</h2>
+{% if item.verification == 'pending' %}<p class="flash">⏳ Waiting for administrator verification. It is hidden from other users and not matched until approved.</p>{% elif item.verification == 'rejected' %}<p class="flash error">Not accepted by the administrator{% if item.admin_note %}: {{ item.admin_note }}{% endif %}. Edit the report to resubmit it.</p>{% elif item.hidden %}<p class="flash error">This report was hidden by an administrator.</p>{% endif %}
+{% if not item.is_active and item.status == 'open' %}<div class="flash">This report became inactive (CLOSED) after the configured period. <form method="post" class="inline" action="{{ url_for('student.renew', kind=kind, item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm">Renew report</button></form></div>{% endif %}
+{{ gallery(images, item) }}<p>{{ item.description }}</p>
+{% include "_item_info.html" %}
+{% if item.user_id == g.user.id and item.status == 'open' %}<p><a class="btn sm" href="{{ url_for('student.edit_report', kind=kind, item_id=item.id) }}">✏️ Edit report</a>
+  {% if kind == 'lost' %}<form method="post" class="inline" data-confirm="Close this report as recovered?" action="{{ url_for('student.mark_recovered', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm ok">✔ I got it back</button></form>{% endif %}</p>{% endif %}
 {% if item.private_details %}<p class="private"><b>Private details</b> (visible only to you and administrators): {{ item.private_details }}</p>{% endif %}</div>
+{% if claims %}<h3>Claims</h3>{% for c in claims %}<div class="card">{{ badge(c.status) }} claim by {{ (c.claimant|first_name) }} · {{ c.created_at|local_date }}, {{ c.created_at|local_time }} <a class="btn sm" href="{{ url_for('handover.claim_view', claim_id=c.id) }}">Open</a>{% if c.status in ('approved','returned') %} <a class="btn sm alt" href="{{ url_for('handover.view', claim_id=c.id) }}">Handover</a>{% endif %}</div>{% endfor %}{% endif %}
 <h3>AI match suggestions</h3>
 {% for m in matches %}<div class="card"><b>{{ m.found_title if kind == 'lost' else m.lost_title }}</b> {{ level(m.score) }} <b>{{ m.score|pct }}</b>
-<div class="bar"><i style="width:{{ (m.score*100)|round|int }}%"></i></div>
-<p class="small muted">📍 {{ m.found_location if kind == 'lost' else m.lost_location }} · {{ m.found_date if kind == 'lost' else m.lost_date }}</p>
-{% if kind == 'lost' %}<a class="btn sm" href="{{ url_for('student.found_detail', item_id=m.found_id) }}">View Match</a>{% endif %}
-<span class="small muted">A similarity score is only a suggestion; ownership needs proof and administrator approval.</span></div>
-{% else %}<p class="muted">No matches yet. You will be notified when a likely match is reported.</p>{% endfor %}
-<h3>Status history</h3><ul>{% for h in history %}<li><span class="muted small">{{ h.created_at }}</span> — {{ h.note }}</li>{% endfor %}</ul>{% endblock %}
+{{ sim_bar('Overall match', m.score) }}<p class="small muted">📍 {{ m.found_location if kind == 'lost' else m.lost_location }} · {{ (m.found_date if kind == 'lost' else m.lost_date)|day_date }}</p>
+<a class="btn sm" href="{{ url_for('student.match_detail', match_id=m.id) }}">View match details</a> <span class="small muted">A score is only a suggestion; ownership needs proof and a confirmed handover.</span></div>
+{% else %}<p class="muted">No matches yet. You will be notified automatically when a likely match is reported.</p>{% endfor %}
+<h3>Status timeline</h3>{{ timeline(history) }}{% endblock %}

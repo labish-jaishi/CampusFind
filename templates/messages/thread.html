@@ -1,0 +1,15 @@
+{% extends "dash.html" %}{% block title %}Conversation{% endblock %}
+{% block content %}<p><a href="{{ url_for('messaging.inbox') }}">← All messages</a></p>
+<div class="card"><h3>{{ (other_name|first_name) }} · {{ topic }} <span class="pill">{{ c.status }}</span></h3>
+  <p class="small muted">Contact request started {{ c.created_at|local_date }}, {{ c.created_at|local_time }}{% if c.responded_at %} · answered {{ c.responded_at|local_date }}, {{ c.responded_at|local_time }}{% endif %}. Only you two can see this conversation.</p>
+  {% if c.found_id and g.user.id == c.owner_id and not claim %}<p><a class="btn sm" href="{{ url_for('student.found_detail', item_id=c.found_id) }}#claim">Claim this item with private proof</a></p>{% elif claim %}<p><a class="btn sm alt" href="{{ url_for('handover.claim_view', claim_id=claim.id) }}">Claim: {{ claim.status }}</a></p>{% endif %}</div>
+{% if i_must_respond %}<div class="flash">{{ (other_name|first_name) }} sent you a contact request. Reply to accept, or choose below.
+  <form class="inline" method="post" action="{{ url_for('messaging.respond', cid=c.id, action='accept') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm ok">Accept</button></form>
+  <form class="inline" method="post" action="{{ url_for('messaging.respond', cid=c.id, action='decline') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm bad">Decline</button></form></div>{% endif %}
+<div class="chat" id="chatlog">{% for m in msgs %}<div class="bub {{ 'me' if m.sender_id == g.user.id }} {{ 'contact' if m.kind == 'contact' }}">{{ m.body }}<span class="when">{{ (m.sender|first_name) }} · {{ m.created_at|local_date }}, {{ m.created_at|local_time }}</span></div>{% endfor %}</div>
+{% if awaiting %}<p class="muted">⏳ Waiting for {{ (other_name|first_name) }} to accept your request.</p>{% endif %}
+{% if c.status == 'declined' %}<p class="muted">This request was declined.</p>{% endif %}
+{% if can_send %}<form class="card form" method="post" action="{{ url_for('messaging.send', cid=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Message<textarea name="body" rows="2" maxlength="500" required></textarea></label><button class="btn">Send</button></form>{% endif %}
+{% if c.status == 'accepted' %}<form class="card form" method="post" action="{{ url_for('messaging.share_contact', cid=c.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Share my contact details (optional)</h3>
+  <p class="small muted">Nothing is shared unless you choose it here. It appears only in this conversation.</p>
+  <label class="chk"><input type="checkbox" name="share_email" value="1"> Share my college e-mail</label><br><label>Phone number (optional)<input name="phone" maxlength="20" placeholder="+91 …"></label><button class="btn sm alt">Share selected details</button></form>{% endif %}{% endblock %}

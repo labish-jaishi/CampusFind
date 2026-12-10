@@ -1,7 +1,11 @@
 {% extends "dash.html" %}{% from "_macros.html" import bars %}{% block title %}Reports and Analytics{% endblock %}
-{% block content %}<p><a class="btn sm alt" href="{{ url_for('admin.analytics_csv') }}">Download monthly report (CSV)</a></p>
+{% block content %}<p>{% for e in exports %}<a class="btn sm alt" href="{{ url_for('admin.export_csv', name=e) }}">⬇ {{ e|capitalize }} (CSV)</a> {% endfor %}<a class="btn sm alt" href="{{ url_for('admin.analytics_csv') }}">⬇ Monthly (CSV)</a></p>
+<p class="small muted">Exports contain statistics and public report fields only: never private details, proofs, e-mails or messages.</p>
+<div class="card"><h3>What the data shows</h3>{% for note in insight.notes %}<p>• {{ note }}</p>{% else %}<p class="muted">Not enough reports yet.</p>{% endfor %}<p class="small muted">These are counts from stored reports (descriptive statistics), not predictions.</p></div>
 <div class="charts"><div class="card chart"><h3>Lost vs Found Items</h3>{{ bars(charts.lost_vs_found) }}</div>
 <div class="card chart"><h3>Monthly Reports (last 6 months)</h3>{{ bars(charts.monthly) }}</div>
 <div class="card chart"><h3>Successful Matches</h3>{{ bars(charts.matches) }}<p class="small muted">Potential = stored matches at or above the alert threshold; successful = approved or returned claims.</p></div>
-<div class="card chart"><h3>Claim Approval Statistics</h3>{{ bars(charts.claims) }}</div>
-<div class="card chart"><h3>Returned Items</h3>{{ bars(charts.returned) }}</div></div>{% endblock %}
+<div class="card chart"><h3>Claim Statistics</h3>{{ bars(charts.claims) }}</div>
+<div class="card chart"><h3>Returned Items</h3>{{ bars(charts.returned) }}</div>
+<div class="card"><h3>Frequently lost categories</h3>{% set top = (insight.categories|map(attribute=1)|max) or 1 %}{% for name, n in insight.categories %}<div class="hbar"><span>{{ name }}</span><div class="bar"><i style="width:{{ (n/top*100)|round|int }}%"></i></div><b>{{ n }}</b></div>{% endfor %}</div>
+<div class="card"><h3>Common campus locations</h3>{% set topl = (insight.locations|map(attribute=1)|max) or 1 %}{% for name, n in insight.locations %}<div class="hbar"><span>{{ name }}</span><div class="bar"><i style="width:{{ (n/topl*100)|round|int }}%"></i></div><b>{{ n }}</b></div>{% endfor %}</div></div>{% endblock %}

@@ -1,19 +1,25 @@
-{% extends "dash.html" if g.user else "base.html" %}{% from "_macros.html" import badge %}
+{% extends "dash.html" if g.user else "base.html" %}{% from "_macros.html" import state_badge, gallery, timeline, icon %}
 {% block title %}{{ item.title }}{% endblock %}
 {% block content %}<div {% if not g.user %}class="wrap" style="padding-top:24px;padding-bottom:30px"{% endif %}>
-<div class="card"><span class="badge b-found">found</span> {{ badge(item.status) }}<h2>{{ item.title }}</h2>
-  {% if item.image %}<img src="{{ url_for('static', filename='uploads/' + item.image) }}" alt="{{ item.title }}" style="max-width:340px;border-radius:14px">{% endif %}
-  <p>{{ item.description }}</p><p class="muted">{{ item.category }} · 📍 {{ item.location }} · {{ item.event_date }} · reported by {{ item.reporter.split()[0] }}</p>
-  <p class="small muted">Private identifying details are hidden to protect the real owner.</p></div>
-{% if g.user and g.user.role != 'admin' and g.user.id != item.user_id and item.status == 'open' %}
-  {% if my_claim and my_claim.status == 'pending' %}<div class="flash ok">Your claim is pending administrator review.</div>
+<div class="card"><span class="badge b-found">found</span> {{ state_badge(item) }}<h2>{{ item.title }}</h2>
+  {{ gallery(images, item) }}<p>{{ item.description }}</p>
+  {% include "_item_info.html" %}
+  <p class="small muted">🔒 Private identifying details are hidden to protect the real owner. Contact details are never shown; use the in-app message below.</p></div>
+{% if g.user and g.user.role != 'admin' and g.user.id != item.user_id and item.status == 'open' and item.is_active %}
+  <div class="two">
+  <form class="card form" method="post" action="{{ url_for('messaging.start', kind='found', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><h3>Contact Finder</h3>
+    {% if convo %}<p class="small">You already have a conversation about this item: <a href="{{ url_for('messaging.thread', cid=convo.id) }}">open it</a> ({{ convo.status }}).</p>{% endif %}
+    {% if my_lost %}<label>Related lost report (optional)<select name="context_id"><option value="">— none —</option>{% for l in my_lost %}<option value="{{ l.id }}">{{ l.title }}</option>{% endfor %}</select></label>{% endif %}
+    <label>Short message<textarea name="body" rows="3" maxlength="500" required placeholder="Hello, I think this may be my item. Where can we meet?"></textarea></label><button class="btn">{{ icon('mail', 16) }} Send contact request</button></form>
+  {% if my_claim and my_claim.status == 'pending' %}<div class="card"><h3>Your claim</h3><div class="flash ok">Your claim is waiting for review. <a href="{{ url_for('handover.claim_view', claim_id=my_claim.id) }}">View claim</a></div></div>
+  {% elif my_claim and my_claim.status == 'approved' %}<div class="card"><h3>Your claim</h3><div class="flash ok">Approved. <a href="{{ url_for('handover.view', claim_id=my_claim.id) }}">Open the handover page</a></div></div>
   {% else %}
   <form class="card form" id="claim" method="post" action="{{ url_for('student.claim', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <h3>Is this yours? Claim this item</h3>
     {% if my_lost %}<label>Select matching lost report (optional)<select name="lost_id"><option value="">— none —</option>{% for l in my_lost %}<option value="{{ l.id }}">{{ l.title }}</option>{% endfor %}</select></label>{% endif %}
     <label>Why does this item belong to you?<textarea name="explanation" rows="3" required></textarea></label>
-    <label>Private ownership proof <span class="muted small">(marks, contents, serial number… seen only by the administrator)</span><textarea name="proof" rows="3" required></textarea></label>
-    <button class="btn">Submit claim</button></form>
-  {% endif %}
-{% elif not g.user and item.status == 'open' %}<p><a class="btn" href="{{ url_for('auth.login') }}">Log in to claim this item</a></p>{% endif %}
-<h3>Status history</h3><ul>{% for h in history %}<li><span class="muted small">{{ h.created_at }}</span> — {{ h.note }}</li>{% endfor %}</ul></div>{% endblock %}
+    <label>Private ownership proof <span class="muted small">(marks, contents, serial number… seen only by the finder{% if item.is_valuable %} and an administrator{% endif %})</span><textarea name="proof" rows="3" required></textarea></label>
+    <button class="btn">Submit claim</button></form>{% endif %}</div>
+  <form class="inline" method="post" action="{{ url_for('student.flag_item', kind='found', item_id=item.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input name="reason" placeholder="Report this item as inappropriate…" style="padding:6px 10px;border:1px solid var(--line);border-radius:9px"><button class="btn sm alt">{{ icon('flag', 14) }} Report</button></form>
+{% elif not g.user and item.status == 'open' %}<p><a class="btn" href="{{ url_for('auth.login') }}">Log in to contact the finder or claim this item</a></p>{% endif %}
+<h3>Status timeline</h3>{{ timeline(history) }}</div>{% endblock %}

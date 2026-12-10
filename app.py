@@ -4,8 +4,11 @@ import secrets
 
 from flask import Flask, abort, g, jsonify, redirect, render_template, request, session, url_for
 
+import campus
 import db
-from helpers import CATEGORIES, DEPARTMENTS
+from names import first_name
+import timeutil
+from helpers import CATEGORIES, CATEGORY_ICONS, DEPARTMENTS, USER_TYPES
 
 
 def _persistent_key(folder):
@@ -24,7 +27,8 @@ def create_app(config=None):
         SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE") == "1",   # set to 1 when served over HTTPS
         DATABASE=os.path.join(app.instance_path, "campusfind.db"),
         UPLOAD_FOLDER=os.path.join(app.static_folder, "uploads"),
-        MAX_CONTENT_LENGTH=4 * 1024 * 1024,                 # 4 MB uploads
+        MAX_CONTENT_LENGTH=18 * 1024 * 1024,                # up to 4 photos of 4 MB each (each photo is checked separately)
+        IMAGE_BACKEND=None,                                 # None = use the IMAGE_BACKEND environment variable (auto | clip | basic | off)
         DEMO_RESET_LINKS=True,                              # no e-mail server: show the reset link on screen (demo only)
     )
     if config:
@@ -73,23 +77,66 @@ def create_app(config=None):
             return 0
         return db.get_db().execute("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0", (g.user["id"],)).fetchone()[0]
 
-    app.jinja_env.globals.update(unread_count=unread_count, categories=CATEGORIES, departments=DEPARTMENTS, match_level=match_level)
+    def pending_reports():
+        return db.pending_report_count() if g.user is not None and g.user["role"] == "admin" else 0
+
+    def unread_messages():
+        if g.user is None:
+            return 0
+        return db.get_db().execute("SELECT COUNT(*) FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE m.read_at IS NULL AND m.sender_id != ? "
+                                   "AND (c.owner_id = ? OR c.finder_id = ?)", (g.user["id"],) * 3).fetchone()[0]
+
+    def tz():
+        if "tz" not in g:
+            g.tz = db.get_setting("timezone", timeutil.DEFAULT_TZ)
+        return g.tz
+
+    app.jinja_env.globals.update(pending_reports=pending_reports, unread_count=unread_count, unread_messages=unread_messages, categories=CATEGORIES, departments=DEPARTMENTS,
+                                 category_icons=CATEGORY_ICONS, match_level=match_level, location_types=campus.LOCATION_TYPES, buildings=campus.BUILDINGS, floors=campus.FLOORS,
+                                 colors=campus.COLORS, user_types=USER_TYPES, location_text=campus.location_text)
+    app.jinja_env.filters["first_name"] = first_name
     app.jinja_env.filters["pct"] = lambda s: f"{s * 100:.0f}%"
+    app.jinja_env.filters["local_date"] = lambda v: timeutil.local_date(v, tz())       # 08 December 2026
+    app.jinja_env.filters["local_time"] = lambda v: timeutil.local_time(v, tz())       # 03:45 PM
+    app.jinja_env.filters["local_dt"] = lambda v: timeutil.local_dt(v, tz())           # 08 Dec 2026, 03:45 PM
+    app.jinja_env.filters["short_day"] = lambda v: timeutil.short_day(v, tz())
+    app.jinja_env.filters["day_date"] = timeutil.event_date                             # the item's own lost/found date
+    app.jinja_env.filters["clock"] = timeutil.event_clock
+    app.jinja_env.filters["count_group"] = lambda rows, key: sum(1 for r in rows if key in (r.get("groups") or r["kind"]).split())
+    app.jinja_env.filters["yn"] = lambda v: "Not available" if v is None else ("Yes" if v else "No")
 
     # ---------- blueprints ----------
     from auth import bp as auth_bp
     from student import bp as student_bp
     from admin import bp as admin_bp
     from chat import bp as chat_bp
-    for bp in (auth_bp, student_bp, admin_bp, chat_bp):
+    from messaging import bp as messaging_bp
+    from handover import bp as handover_bp
+    from api import bp as api_bp
+    for bp in (auth_bp, student_bp, admin_bp, chat_bp, messaging_bp, handover_bp, api_bp):
         app.register_blueprint(bp)
 
     @app.route("/")
     def index():
         stats = {r["k"]: r["n"] for r in db.get_db().execute(
-            "SELECT 'lost' k, COUNT(*) n FROM lost_items UNION ALL SELECT 'found', COUNT(*) FROM found_items "
-            "UNION ALL SELECT 'returned', (SELECT COUNT(*) FROM found_items WHERE status='returned')")}
-        return render_template("landing.html", stats=stats)
+            "SELECT 'lost' k, COUNT(*) n FROM lost_items WHERE verification = 'verified' AND hidden = 0 UNION ALL SELECT 'found', COUNT(*) FROM found_items WHERE verification = 'verified' AND hidden = 0 "
+            "UNION ALL SELECT 'returned', (SELECT COUNT(*) FROM found_items WHERE status='returned') + (SELECT COUNT(*) FROM lost_items WHERE outcome = 'recovered')")}
+        latest = db.get_db().execute(
+            "SELECT f.*, u.name AS reporter, 'found' AS kind, 0 AS is_new FROM found_items f JOIN users u ON u.id = f.user_id "
+            "WHERE f.status = 'open' AND f.verification = 'verified' AND f.hidden = 0 AND f.is_active = 1 ORDER BY f.id DESC LIMIT 4").fetchall()     # private_details is never rendered
+        latest = [dict(r, state="FOUND", state_css="found", groups="found") for r in latest]
+        return render_template("landing.html", stats=stats, latest=latest)
+
+    @app.route("/campus-map")
+    def campus_map():
+        """Schematic map: how many live lost/found reports each building has; every box links to the filtered list."""
+        conn, rows = db.get_db(), []
+        for kind, tbl in db.TABLE.items():
+            rows += [(kind, r["building"], r["n"]) for r in conn.execute(f"SELECT building, COUNT(*) n FROM {tbl} WHERE verification = 'verified' AND hidden = 0 AND is_active = 1 AND status = 'open' AND building IS NOT NULL AND building != '' GROUP BY building")]
+        counts = {b: {"lost": 0, "found": 0} for b in campus.MAP_LAYOUT}
+        for kind, b, n in rows:
+            counts.setdefault(b, {"lost": 0, "found": 0})[kind] = n
+        return render_template("campus_map.html", layout=campus.MAP_LAYOUT, counts=counts)
 
     @app.errorhandler(403)
     def forbidden(_e):
@@ -105,7 +152,7 @@ def create_app(config=None):
 
     @app.errorhandler(413)
     def too_large(_e):
-        return render_template("error.html", code=413, message="That file is too large (maximum 4 MB)."), 413
+        return render_template("error.html", code=413, message="That upload is too large (maximum 4 MB per photo)."), 413
 
     return app
 

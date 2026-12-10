@@ -1,0 +1,5 @@
+{% extends "dash.html" %}{% block title %}Confirm handover{% endblock %}
+{% block content %}<div class="card" style="max-width:520px"><h3>Confirm handover of “{{ c.found_title }}”</h3>
+  {% if h.status != 'pending' %}<p class="flash ok">This handover is already finished.</p>{% elif h.finder_confirmed_at %}<p class="flash ok">You already confirmed. Waiting for the owner.</p>
+  {% else %}<p>You scanned the owner's handover QR code. Confirm only if you are handing the item to the owner right now.</p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn ok">✔ Yes, I handed over the item</button></form>{% endif %}</div>{% endblock %}

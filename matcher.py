@@ -81,4 +81,4 @@ def match_level(score):
         return "Strong Match", "ok"
     if score >= 0.30:
         return "Possible Match", "pending"
-    return "Low Similarity", "muted"
+    return "Low Match", "muted"

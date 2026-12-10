@@ -1,0 +1,16 @@
+{% extends "dash.html" %}{% from "_macros.html" import match_panel, gallery, icon %}{% block title %}Match details{% endblock %}
+{% block content %}
+<p class="muted">{{ 'Someone has reported an item that may match your missing belonging.' if is_owner else 'Your found item may match an existing lost-item report.' }} Reported matches are automatic suggestions.</p>
+{{ match_panel(m, ai) }}
+<div class="two">
+  <div class="card"><span class="badge b-lost">lost report</span><h3>{{ m.lost_title }}</h3>{{ gallery(lost_images, {'title': m.lost_title, 'image': m.lost_image, 'category': ''}) }}<p class="small">{{ m.lost_description }}</p>
+    <p class="muted small">📍 {{ m.lost_location }}{% if m.lost_building %} · {{ m.lost_building }}{% endif %} · {{ m.lost_date|day_date }}{% if m.lost_color %} · {{ m.lost_color }}{% endif %}</p><p class="small muted">Reported {{ m.lost_created_at|local_date }}, {{ m.lost_created_at|local_time }}</p></div>
+  <div class="card"><span class="badge b-found">found report</span><h3>{{ m.found_title }}</h3>{{ gallery(found_images, {'title': m.found_title, 'image': m.found_image, 'category': ''}) }}<p class="small">{{ m.found_description }}</p>
+    <p class="muted small">📍 {{ m.found_location }}{% if m.found_building %} · {{ m.found_building }}{% endif %} · {{ m.found_date|day_date }}{% if m.found_color %} · {{ m.found_color }}{% endif %}</p><p class="small muted">Reported {{ m.found_created_at|local_date }}, {{ m.found_created_at|local_time }}</p></div></div>
+{% if g.user.role != 'admin' %}
+<div class="card"><h3>What next?</h3>
+  {% if convo %}<p><a class="btn" href="{{ url_for('messaging.thread', cid=convo.id) }}">{{ icon('mail', 16) }} Open conversation</a> <span class="pill">{{ convo.status }}</span></p>
+  {% else %}<form class="form" method="post" action="{{ url_for('messaging.start', kind='found' if is_owner else 'lost', item_id=m.found_id if is_owner else m.lost_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="context_id" value="{{ m.lost_id if is_owner else m.found_id }}"><input type="hidden" name="next" value="{{ url_for('student.match_detail', match_id=m.id) }}">
+    <label>{{ 'Contact Finder' if is_owner else 'Contact Owner' }}: short message to {{ other_first }}<textarea name="body" rows="2" maxlength="500" required placeholder="{{ 'Hello, I think this is my item. Where can we meet?' if is_owner else 'Hello, I found an item that may be yours. Can you describe it?' }}"></textarea></label><button class="btn">{{ icon('mail', 16) }} {{ 'Contact Finder' if is_owner else 'Contact Owner' }}</button></form>{% endif %}
+  {% if is_owner and m.found_status == 'open' %}<p style="margin-top:12px">{% if claim %}<a class="btn alt" href="{{ url_for('handover.claim_view', claim_id=claim.id) }}">View my claim ({{ claim.status }})</a>{% else %}<a class="btn alt" href="{{ url_for('student.found_detail', item_id=m.found_id) }}#claim">Claim this item with private proof</a>{% endif %}</p>
+  {% elif not is_owner %}<p class="small muted">The owner will contact you or submit a claim with private proof. You review it securely in CampusFind, then both of you confirm the handover.</p>{% endif %}</div>{% endif %}{% endblock %}

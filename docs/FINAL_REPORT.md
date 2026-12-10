@@ -1,3 +1,5 @@
+> Updated for CampusFind 3.0: see docs/UPGRADE_NOTES.md and docs/FEATURES_AND_CONFIG.md. The text below describes the 2.0 review submission.
+
 > **Note:** this report describes the prototype as of the final review (26 tests, five database tables). CampusFind 2.0 (see `docs/UPGRADE_NOTES.md`) extends it.
 
 # CampusFind: Final Project Report

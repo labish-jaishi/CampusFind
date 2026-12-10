@@ -1,0 +1,7 @@
+{% extends "dash.html" %}{% block title %}Reported Items{% endblock %}
+{% block content %}<p class="muted">Reports that users flagged as inappropriate or misleading.</p>
+{% for f, it in rows %}<div class="card"><span class="badge b-{{ f.kind }}">{{ f.kind }}</span> <b>{% if it %}<a href="{{ url_for('student.report_detail', kind=f.kind, item_id=it.id) }}">{{ it.title }}</a>{% else %}(deleted){% endif %}</b>
+<p>“{{ f.reason }}” <span class="muted small">— {{ f.reporter }}, {{ f.created_at|local_date }} {{ f.created_at|local_time }}</span></p>
+<form method="post" class="inline" action="{{ url_for('admin.flag_decide', flag_id=f.id, action='hide') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm bad">Hide report</button></form>
+<form method="post" class="inline" action="{{ url_for('admin.flag_decide', flag_id=f.id, action='dismiss') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn sm alt">Dismiss</button></form></div>
+{% else %}<p class="muted">No open reports.</p>{% endfor %}{% endblock %}

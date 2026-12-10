@@ -12,3 +12,15 @@
 
 
 **New for the final review:** Explain the hybrid score (0.6 word TF-IDF + 0.4 character n-grams) and why; how `matching_service.py` filters by category/date before ranking; how match alerts are created (both owners, threshold 30%); how login rate limiting works; and read the honesty note in section 5 of `docs/FINAL_REPORT.md` about the small, team-written datasets.
+
+
+## CampusFind 3.0 additions: questions to prepare
+* **How does image matching work?** Each photo becomes an embedding vector (CLIP ViT-B/32 when installed: a neural network trained on image-text pairs; otherwise a colour-histogram + shape descriptor). Similarity = cosine of the vectors, rescaled to 0-1 (`imaging.CALIBRATION`), best pair across all photos. Blended with text similarity (`matching_service.score_pair`).
+* **Why not trust the score?** It is a suggestion. Ownership needs private proof reviewed by the finder and a confirmed handover.
+* **What happens without CLIP?** The page says "Basic colour and layout comparison (not AI)". Nothing pretends to be AI. Be ready to say that CLIP was not run with real weights during development; only the integration was tested with a stand-in.
+* **Why are metadata adjustments small and bounded?** So a shared location or date cannot create a strong match from weak content.
+* **How is privacy protected?** Separate private fields; 404 for unrelated users; first names on public timelines; contact details only if voluntarily shared; code visible only to the owner; no external services.
+* **Why store UTC?** One unambiguous clock on the server; display converts to the institution time zone, so the same record is correct everywhere.
+* **How was the old database kept?** `db._migrate` adds columns/tables idempotently and is tested against a real 2.0 database.
+* **Why can the finder approve claims?** The finder holds the item and the private details; administrators handle only disputes, valuables, conflicts and suspicious activity. The old admin-approves-everything mode is one setting away.
+* **Limitations to admit:** no real-photo accuracy study; hand-set calibration constants; schematic map; SQLite + dev server; no e-mail/SMS.

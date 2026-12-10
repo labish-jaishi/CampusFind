@@ -2,7 +2,8 @@ import io
 import re
 from datetime import date, timedelta
 
-from conftest import PNG, login, report, signup, two_users
+import db
+from conftest import PNG, admin_verify, login, report, signup, two_users
 
 
 # ---------------- authentication ----------------
@@ -328,3 +329,246 @@ def test_security_headers_present(client):
 def test_error_pages(client):
     assert client.get("/found/999").status_code == 404
     assert b"permission" in (signup(client) and client.get("/admin/")).data
+
+
+# ---------------- dashboard feed with images, edit, lost browsing ----------------
+def test_dashboard_shows_new_lost_and_found_reports_with_images(client, app):
+    signup(client)
+    r = client.post("/report/lost", data={"title": "Red notebook", "description": "Red spiral notebook with a blue pen", "category": "Books",
+                                          "location": "Library", "event_date": date.today().isoformat(), "private_details": "LOST-SECRET-1",
+                                          "image": (io.BytesIO(PNG), "nb.png")}, content_type="multipart/form-data", follow_redirects=True)
+    assert b"Report submitted" in r.data
+    admin_verify(client, "lost", 1)
+    assert b"Red notebook" in client.get("/dashboard").data and b"/static/uploads/" in client.get("/dashboard").data
+    client.get("/logout")
+    signup(client, "Ravi Kumar", "1CR25AI102", "ravi@t.com")
+    client.post("/report/found", data={"title": "Grey backpack", "description": "Grey backpack with a laptop sleeve", "category": "Bags",
+                                       "location": "Canteen", "event_date": date.today().isoformat(), "private_details": "FOUND-SECRET-2",
+                                       "image": (io.BytesIO(PNG), "bag.png")}, content_type="multipart/form-data", follow_redirects=True)
+    admin_verify(client, "found", 1)
+    page = client.get("/dashboard").data
+    assert b"Red notebook" in page and b"Grey backpack" in page            # another student's lost report + own found report
+    assert page.count(b"/static/uploads/") >= 2
+    assert b"LOST-SECRET-1" not in page and b"FOUND-SECRET-2" not in page   # private details never reach the feed
+
+
+def test_lost_detail_login_required_and_private_hidden(client):
+    signup(client)
+    report(client, "lost", private_details="LOST-SECRET-9")
+    client.get("/logout")
+    assert b"Please log in" in client.get("/lost/1", follow_redirects=True).data
+    assert b"Please log in" in client.get("/browse?type=lost", follow_redirects=True).data
+    signup(client, "Ravi Kumar", "1CR25AI102", "ravi@t.com")
+    page = client.get("/lost/1").data
+    assert b"Black leather wallet" in page and b"LOST-SECRET-9" not in page
+    assert b"Black leather wallet" in client.get("/browse?type=lost").data
+
+
+def test_i_found_it_notifies_owner_once(client):
+    signup(client)
+    report(client, "lost")
+    client.get("/logout")
+    signup(client, "Ravi Kumar", "1CR25AI102", "ravi@t.com")
+    assert b"owner has been notified" in client.post("/lost/1/i-found-it", follow_redirects=True).data
+    assert b"already been notified" in client.post("/lost/1/i-found-it", follow_redirects=True).data
+    client.get("/logout")
+    login(client, "asha@t.com", "Secret123")
+    assert b"Ravi Kumar says they may have found" in client.get("/notifications").data
+    assert b"your own report" in client.post("/lost/1/i-found-it", follow_redirects=True).data
+
+
+def test_edit_report_updates_image_and_rematches(client):
+    two_users(client)                                       # Asha has a lost wallet; Ravi's found wallet matched it
+    assert b"Report updated" in client.post("/my-reports/lost/1/edit", data={
+        "title": "Navy backpack", "description": "Navy blue backpack with a white zip", "category": "Bags", "location": "Block A",
+        "event_date": date.today().isoformat(), "private_details": "Name tag inside",
+        "image": (io.BytesIO(PNG), "bag.png")}, content_type="multipart/form-data", follow_redirects=True).data
+    assert b"Navy backpack" in client.get("/dashboard").data and b"Small black leather wallet" not in client.get("/dashboard").data
+    assert b"/static/uploads/" in client.get("/report-detail/lost/1").data
+    assert b"Report updated" in client.post("/my-reports/lost/1/edit", data={
+        "title": "Navy backpack", "description": "Navy blue backpack with a white zip", "category": "Bags", "location": "Block A",
+        "event_date": date.today().isoformat(), "remove_image": "1"}, follow_redirects=True).data
+    assert b"/static/uploads/" not in client.get("/report-detail/lost/1").data
+    assert b"Enter a valid date" in client.post("/my-reports/lost/1/edit", data={"title": "Navy backpack", "description": "Navy blue backpack", "category": "Bags",
+                                                                                  "location": "A", "event_date": "bad"}, follow_redirects=True).data
+
+
+def test_only_owner_can_edit_open_reports(client):
+    signup(client)
+    report(client, "lost")
+    client.get("/logout")
+    signup(client, "Ravi Kumar", "1CR25AI102", "ravi@t.com")
+    assert client.get("/my-reports/lost/1/edit").status_code == 404
+    assert client.post("/my-reports/lost/1/recovered").status_code == 404
+    client.get("/logout")
+    login(client, "asha@t.com", "Secret123")
+    assert b"closed as recovered" in client.post("/my-reports/lost/1/recovered", follow_redirects=True).data
+    assert b"only open reports can be edited" in client.get("/my-reports/lost/1/edit", follow_redirects=True).data.lower()
+
+
+def test_withdraw_deletes_uploaded_image_file(client, app):
+    import os
+    signup(client)
+    client.post("/report/found", data={"title": "Grey bag", "description": "Grey bag with a laptop sleeve", "category": "Bags", "location": "Canteen",
+                                       "event_date": date.today().isoformat(), "image": (io.BytesIO(PNG), "bag.png")}, content_type="multipart/form-data")
+    folder = app.config["UPLOAD_FOLDER"]
+    assert len(os.listdir(folder)) == 1
+    client.post("/my-reports/found/1/delete")
+    assert os.listdir(folder) == []
+
+
+def test_admin_dashboard_shows_feed_and_landing_shows_latest_found(client):
+    signup(client)
+    report(client, "lost", title="Lost keys set")
+    report(client, "found", title="Found blue folder", category="Other", description="Blue plastic folder with papers inside")
+    assert b"Found blue folder" in client.get("/").data and b"Lost keys set" not in client.get("/").data      # landing: found items only
+    client.get("/logout")
+    login(client, "admin@t.com", "Admin@123")
+    page = client.get("/admin/").data
+    assert b"Lost keys set" in page and b"Found blue folder" in page
+
+
+# ---------------- admin verification of reports and lost<->found pairs ----------------
+def test_new_report_is_pending_hidden_and_not_matched(client):
+    signup(client, "Ravi Kumar", "1CR25AI102", "ravi@t.com")
+    report(client, "found", verify=False, title="Black wallet", description="Black leather wallet found by the library entrance",
+           private_details="FOUND-SECRET")
+    client.get("/logout")
+    signup(client)
+    assert b"Black wallet" not in client.get("/browse").data and b"Black wallet" not in client.get("/").data
+    assert client.get("/found/1").status_code == 404                     # not even reachable by another student
+    report(client, "lost", verify=False)
+    assert b"Potential match" not in client.get("/notifications").data   # nothing matched while both are unverified
+    mine = client.get("/my-reports").data
+    assert b"pending" in mine and b"Waiting for admin" in mine
+    assert b"Waiting for administrator verification" in client.get("/report-detail/lost/1").data
+
+
+def test_admin_is_notified_and_approves_report_then_matching_starts(client):
+    signup(client, "Ravi Kumar", "1CR25AI102", "ravi@t.com")
+    report(client, "found", verify=False, title="Black wallet", description="Black leather wallet found by the library entrance")
+    client.get("/logout")
+    signup(client)
+    report(client, "lost", verify=False)
+    client.get("/logout")
+    login(client, "admin@t.com", "Admin@123")
+    assert b"waiting for verification" in client.get("/notifications").data
+    queue = client.get("/admin/reports").data
+    assert b"Black wallet" in queue and b"Black leather wallet" in queue and b"Private details" in queue
+    assert b"Reports to Verify" in client.get("/admin/").data
+    client.post("/admin/reports/found/1/approve")
+    assert b"already verified" in client.post("/admin/reports/found/1/approve", follow_redirects=True).data
+    assert b"potential match alert" in client.post("/admin/reports/lost/1/approve", follow_redirects=True).data
+    client.get("/logout")
+    login(client, "asha@t.com", "Secret123")
+    assert b"was verified and is now live" in client.get("/notifications").data
+    assert b"Potential match" in client.get("/notifications").data
+    assert b"Black wallet" in client.get("/browse").data
+
+
+def test_rejected_report_stays_hidden_and_can_be_resubmitted(client):
+    signup(client)
+    report(client, "found", verify=False, title="Grey bag", description="Grey bag with a laptop sleeve", category="Bags")
+    client.get("/logout")
+    login(client, "admin@t.com", "Admin@123")
+    client.post("/admin/reports/found/1/reject", data={"note": "Add the exact location"})
+    client.get("/logout")
+    login(client, "asha@t.com", "Secret123")
+    assert b"Add the exact location" in client.get("/notifications").data
+    assert b"Grey bag" not in client.get("/browse").data
+    assert b"Add the exact location" in client.get("/my-reports").data
+    assert b"sent back for administrator verification" in client.post("/my-reports/found/1/edit", data={
+        "title": "Grey bag", "description": "Grey bag with a laptop sleeve", "category": "Bags", "location": "Canteen counter",
+        "event_date": date.today().isoformat()}, follow_redirects=True).data
+    client.get("/logout")
+    login(client, "admin@t.com", "Admin@123")
+    assert b"Grey bag" in client.get("/admin/reports").data              # back in the pending queue
+
+
+def test_only_admin_can_verify_reports_and_pairs(client):
+    signup(client)
+    report(client, "lost", verify=False)
+    assert client.get("/admin/reports").status_code == 403
+    assert client.post("/admin/reports/lost/1/approve").status_code == 403
+    assert client.post("/admin/matches/1/confirm").status_code == 403
+
+
+def test_unverified_found_item_cannot_be_claimed(client):
+    signup(client, "Ravi Kumar", "1CR25AI102", "ravi@t.com")
+    report(client, "found", verify=False)
+    client.get("/logout")
+    signup(client)
+    client.post("/found/1/claim", data={"explanation": "It is mine, I lost it", "proof": "Metro pass inside"})
+    with client.application.app_context():
+        assert db.get_db().execute("SELECT COUNT(*) FROM claims").fetchone()[0] == 0
+
+
+def test_admin_verifies_pair_confirm_links_lost_and_found(client):
+    two_users(client)                                                    # both reports verified, matched
+    client.get("/logout")
+    login(client, "admin@t.com", "Admin@123")
+    assert b"Review &amp; verify" in client.get("/admin/matches").data
+    page = client.get("/admin/matches/1").data
+    assert b"Metro pass inside" in page and b"Bank card from Canara" in page          # admin sees BOTH private details
+    r = client.post("/admin/matches/1/confirm", data={"note": "Collect from admin office"}, follow_redirects=True)
+    assert b"Pair verified" in r.data and b"Lost and found reports were matched" in r.data
+    assert b"approved" in client.get("/admin/claims").data
+    assert b"confirmed" in client.get("/admin/matches").data
+    assert b"can no longer be reviewed" in client.post("/admin/matches/1/confirm", follow_redirects=True).data      # no double confirm
+    client.post("/admin/claims/1/returned")
+    client.get("/logout")
+    login(client, "asha@t.com", "Secret123")                              # lost owner
+    assert b"was approved" in client.get("/notifications").data and b"marked as returned" in client.get("/notifications").data
+    assert b"returned" in client.get("/my-claims").data
+    client.get("/logout")
+    login(client, "ravi@t.com", "Secret123")                              # finder
+    assert b"owner of your found item" in client.get("/notifications").data
+
+
+def test_confirm_pair_reuses_owners_pending_claim_and_rejects_rivals(client):
+    two_users(client)
+    claim_data = {"explanation": "It is my wallet for sure", "proof": "Metro pass inside", "lost_id": "1"}
+    client.post("/found/1/claim", data=claim_data)                       # Asha's own claim
+    client.get("/logout")
+    signup(client, "Meera", "1CR25CS201", "meera@t.com")
+    client.post("/found/1/claim", data={"explanation": "I think it is mine", "proof": "Some cards inside"})
+    client.get("/logout")
+    login(client, "admin@t.com", "Admin@123")
+    client.post("/admin/matches/1/confirm")
+    with client.application.app_context():
+        rows = db.get_db().execute("SELECT user_id, status FROM claims ORDER BY id").fetchall()
+    assert [r["status"] for r in rows] == ["approved", "rejected"]       # Asha's claim approved, no duplicate claim created
+
+
+def test_dismissed_pair_hidden_from_students(client):
+    two_users(client)
+    client.get("/logout")
+    login(client, "admin@t.com", "Admin@123")
+    assert b"Pair dismissed" in client.post("/admin/matches/1/dismiss", follow_redirects=True).data
+    assert b"cannot be decided" in client.get("/admin/matches/1").data
+    client.get("/logout")
+    login(client, "asha@t.com", "Secret123")
+    assert b"Black wallet" not in client.get("/matches").data
+
+
+def test_old_database_is_migrated_and_reports_stay_verified(tmp_path):
+    import sqlite3
+    from app import create_app
+    path = str(tmp_path / "old.db")
+    old = sqlite3.connect(path)
+    old.executescript("""
+        CREATE TABLE users (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, usn TEXT UNIQUE, email TEXT UNIQUE, department TEXT, semester INTEGER,
+            password_hash TEXT, role TEXT DEFAULT 'user', is_active INTEGER DEFAULT 1, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE lost_items (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, title TEXT, category TEXT, description TEXT, image TEXT,
+            event_date TEXT, location TEXT, private_details TEXT, status TEXT DEFAULT 'open', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE found_items (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, title TEXT, category TEXT, description TEXT, image TEXT,
+            event_date TEXT, location TEXT, private_details TEXT, status TEXT DEFAULT 'open', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE matches (id INTEGER PRIMARY KEY AUTOINCREMENT, lost_id INTEGER, found_id INTEGER, score REAL, created_at TEXT DEFAULT CURRENT_TIMESTAMP, UNIQUE (lost_id, found_id));
+        INSERT INTO users (name, usn, email, department, semester, password_hash) VALUES ('Old', 'U1', 'o@t.com', 'X', 1, 'x');
+        INSERT INTO lost_items (user_id, title, category, description, event_date, location) VALUES (1, 'Old lost', 'Other', 'old lost thing', '2026-01-01', 'Lab');
+    """)
+    old.commit(); old.close()
+    app = create_app({"TESTING": True, "DATABASE": path, "UPLOAD_FOLDER": str(tmp_path / "up"), "SECRET_KEY": "t", "CSRF_ENABLED": False})
+    with app.app_context():
+        assert db.get_db().execute("SELECT verification FROM lost_items").fetchone()[0] == "verified"
+        assert db.get_db().execute("SELECT review FROM matches LIMIT 1").fetchone() is None

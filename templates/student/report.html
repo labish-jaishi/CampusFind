@@ -1,10 +1,33 @@
-{% extends "dash.html" %}{% block title %}Report {{ 'Lost' if kind == 'lost' else 'Found' }} Item{% endblock %}
-{% block content %}<form class="card form" method="post" enctype="multipart/form-data" style="max-width:720px"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% extends "dash.html" %}{% block title %}{{ 'Edit' if editing else 'Report' }} {{ 'Lost' if kind == 'lost' else 'Found' }} Item{% endblock %}
+{% block content %}
+{% set verb = 'Lost' if kind == 'lost' else 'Found' %}
+<form class="card form" id="report-form" method="post" enctype="multipart/form-data" style="max-width:820px" data-dup-url="{{ url_for('api.duplicate_check') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="{{ kind }}">
+  {% if dups %}<div class="warn"><b>Possible duplicate report{{ 's' if dups|length > 1 }}:</b>
+    <ul>{% for r, score in dups %}<li><a href="{{ url_for('student.found_detail', item_id=r.id) if kind == 'found' else url_for('student.lost_detail', item_id=r.id) }}" target="_blank">{{ r.title }}</a> ({{ (score*100)|round|int }}% similar{{ ', yours' if r.user_id == g.user.id }})</li>{% endfor %}</ul>
+    <label class="chk"><input type="checkbox" name="confirm_duplicate" value="1"> Mine is a different item: submit anyway</label></div>{% endif %}
+  <div class="warn" id="dup-warn" hidden></div>
+  <h3>1. The item</h3>
   <div class="cols2"><label>Item Name<input name="title" value="{{ form.get('title','') }}" required maxlength="80"></label>
   <label>Item Category<select name="category" required><option value="">Choose…</option>{% for c in categories %}<option {{ 'selected' if c == form.get('category') }}>{{ c }}</option>{% endfor %}</select></label></div>
-  <label>Item Description <span class="muted small">(colour, brand, size, marks)</span><textarea name="description" rows="3" required maxlength="1000">{{ form.get('description','') }}</textarea></label>
-  <div class="cols2"><label>{{ 'Lost' if kind == 'lost' else 'Found' }} Date<input type="date" name="event_date" max="{{ today }}" value="{{ form.get('event_date', today) }}" required></label>
-  <label>{{ 'Lost' if kind == 'lost' else 'Found' }} Location<input name="location" value="{{ form.get('location','') }}" required maxlength="120" placeholder="e.g. Library entrance"></label></div>
-  <label>Upload Item Image <span class="muted small">(PNG, JPG or WEBP, up to 4 MB)</span><input type="file" name="image" accept="image/png,image/jpeg,image/webp"></label>
-  <label>Additional Private Details <span class="muted small">(never shown publicly; used to verify ownership)</span><textarea name="private_details" rows="2" maxlength="1000">{{ form.get('private_details','') }}</textarea></label>
-  <button class="btn">Submit {{ kind }} report</button></form>{% endblock %}
+  <div class="cols2"><label>Colour<select name="color"><option value="">Not sure</option>{% for c in colors %}<option {{ 'selected' if c == form.get('color') }}>{{ c }}</option>{% endfor %}</select></label>
+  <label>Brand <span class="muted small">(only if visible on the item)</span><input name="brand" maxlength="40" value="{{ form.get('brand') or '' }}"></label></div>
+  <h3>2. Photographs</h3>
+  {% if editing and images %}<div class="gallery">{% for im in images %}<label class="chk" style="display:inline-block"><img src="{{ url_for('static', filename='uploads/' + im.filename) }}" alt="Current photo" style="height:90px;border-radius:10px;display:block"><input type="checkbox" name="remove_img" value="{{ im.id }}"> Remove</label>{% endfor %}</div>{% endif %}
+  <label>{{ 'Add photos' if editing else 'Upload Item Photographs' }} <span class="muted small">(up to {{ max_photos }} PNG, JPG or WEBP, 4 MB each)</span><input type="file" name="images" id="image-input" data-max="{{ max_photos }}" accept="image/png,image/jpeg,image/webp" multiple></label>
+  <div class="previews" id="preview" hidden></div>
+  <div class="aibox" id="ai-box" data-url="{{ url_for('api.describe_image') }}" hidden><b>✨ Suggested description</b> <span class="pill">{{ 'AI (CLIP)' if ai.is_ai else 'Colour only' }}</span><p id="ai-text" style="margin:6px 0"></p><p class="small muted" id="ai-note"></p>
+    <button type="button" class="btn sm" id="ai-use" hidden>Use this suggestion</button> <span class="small muted">You can edit it below before submitting. Brands and serial numbers are never guessed.</span></div>
+  <label>Item Description <span class="muted small">(colour, size, marks; no private details here)</span><textarea name="description" rows="3" required maxlength="1000">{{ form.get('description','') }}</textarea></label>
+  <h3>3. {{ verb }} where and when</h3>
+  <div class="cols2"><label>Location Type<select name="location_type" required><option value="">Choose…</option>{% for t in location_types %}<option {{ 'selected' if t == form.get('location_type') }}>{{ t }}</option>{% endfor %}</select></label>
+  <label>Building<select name="building"><option value="">Not sure</option>{% for b in buildings %}<option {{ 'selected' if b == form.get('building') }}>{{ b }}</option>{% endfor %}</select></label></div>
+  <div class="cols2"><label>Floor<select name="floor"><option value="">—</option>{% for f in floors %}<option {{ 'selected' if f == form.get('floor') }}>{{ f }}</option>{% endfor %}</select></label>
+  <label>Room number<input name="room" maxlength="30" value="{{ form.get('room') or '' }}" placeholder="e.g. 204"></label></div>
+  <label>Specific place <span class="muted small">(e.g. “bench near the entrance”)</span><input name="location" value="{{ form.get('location','') }}" maxlength="120" placeholder="e.g. Library entrance"></label>
+  <div class="cols2"><label>{{ verb }} Date<input type="date" name="event_date" max="{{ today }}" value="{{ form.get('event_date') or today }}" required></label>
+  <label>Approximate Time <span class="muted small">(optional)</span><input type="time" name="event_time" value="{{ form.get('event_time') or '' }}"></label></div>
+  <p class="small muted">The date and time above are when the item was {{ verb|lower }}. The time you submit this report is recorded automatically by the server.</p>
+  <h3>4. Private details</h3>
+  <label>Additional Private Details <span class="muted small">(never shown publicly; used to verify ownership)</span><textarea name="private_details" rows="2" maxlength="1000">{{ form.get('private_details') or '' }}</textarea></label>
+  <label class="chk"><input type="checkbox" name="is_valuable" value="1" {{ 'checked' if form.get('is_valuable') in (1, '1', 'on') }}> This is valuable or sensitive (phone, laptop, ID, cash): an administrator will also review claims</label><br>
+  <button class="btn">{{ 'Save changes' if editing else 'Submit ' ~ kind ~ ' report' }}</button>{% if dups %} <span class="small muted">Tick “submit anyway” above to continue.</span>{% endif %}{% if editing %} <a class="btn alt" href="{{ url_for('student.report_detail', kind=kind, item_id=editing.id) }}">Cancel</a>{% endif %}</form>{% endblock %}

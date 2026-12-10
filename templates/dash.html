@@ -1,14 +1,14 @@
 {% from "_macros.html" import icon %}
 {% set admin = g.user.role == 'admin' %}
 {% set nav = [
-  ('admin.dashboard','home','Dashboard',{}), ('admin.students','users','Manage Students',{}), ('admin.items','box','Manage Lost Items',{'kind':'lost'}),
-  ('admin.items','box','Manage Found Items',{'kind':'found'}), ('admin.matches','link','AI Match Monitoring',{}), ('admin.claims','check','Manage Claims',{}),
-  ('admin.claims','shield','Verify Ownership',{'status':'pending'}), ('student.notifications','bell','Notifications',{}), ('admin.analytics','chart','Reports and Analytics',{}),
-  ('admin.settings','cog','System Settings',{}), ('auth.logout','out','Logout',{})
+  ('admin.dashboard','home','Dashboard',{}), ('admin.students','users','Manage Users',{}), ('admin.items','box','Manage Lost Items',{'kind':'lost'}),
+  ('admin.items','box','Manage Found Items',{'kind':'found'}), ('admin.reports','eye','Verify Reports',{}), ('admin.matches','link','AI Match Monitoring',{}), ('admin.claims','check','Manage Claims',{}),
+  ('admin.claims','shield','Disputed Claims',{'status':'review'}), ('admin.flags','flag','Reported Items',{}), ('admin.activity','clock','Activity History',{}), ('student.notifications','bell','Notifications',{}),
+  ('admin.analytics','chart','Reports and Analytics',{}), ('admin.settings','cog','System Settings',{}), ('auth.logout','out','Logout',{})
 ] if admin else [
   ('student.dashboard','home','Dashboard',{}), ('student.report','plus','Report Lost Item',{'kind':'lost'}), ('student.report','plus','Report Found Item',{'kind':'found'}),
-  ('student.browse','search','Browse Items',{}), ('student.my_reports','list','My Reports',{}), ('student.matches','zap','AI Match Suggestions',{}),
-  ('student.my_claims','check','My Claims',{}), ('student.notifications','bell','Notifications',{}), ('student.chatbot_page','chat','AI Chatbot',{}),
+  ('student.browse','search','Browse Items',{}), ('campus_map','map','Campus Map',{}), ('student.my_reports','list','My Reports',{}), ('student.matches','zap','AI Match Suggestions',{}),
+  ('messaging.inbox','inbox','Messages',{}), ('student.my_claims','check','My Claims',{}), ('student.notifications','bell','Notifications',{}), ('student.chatbot_page','chat','AI Chatbot',{}),
   ('auth.profile','user','Profile',{}), ('auth.logout','out','Logout',{})
 ] %}
 <!doctype html>
@@ -26,12 +26,13 @@
     <a class="logo" href="{{ url_for('index') }}"><b>CF</b><i>Campus<span>Find</span></i></a>
     {% for ep, ic, label, kw in nav %}
       {% set on = request.endpoint == ep and (kw.get('kind') is none or request.view_args.get('kind') == kw.get('kind')) and (kw.get('status') is none or request.args.get('status') == kw.get('status')) and (ep != 'admin.claims' or kw.get('status') or not request.args.get('status')) %}
-      <a class="nl {{ 'on' if on }}" href="{{ url_for(ep, **kw) }}">{{ icon(ic) }}{{ label }}{% if label == 'Notifications' and unread_count() %}<span class="cnt">{{ unread_count() }}</span>{% endif %}</a>
+      <a class="nl {{ 'on' if on }}" href="{{ url_for(ep, **kw) }}">{{ icon(ic) }}{{ label }}{% if label == 'Notifications' and unread_count() %}<span class="cnt">{{ unread_count() }}</span>{% endif %}{% if label == 'Messages' and unread_messages() %}<span class="cnt">{{ unread_messages() }}</span>{% endif %}{% if label == 'Verify Reports' and pending_reports() %}<span class="cnt">{{ pending_reports() }}</span>{% endif %}</a>
     {% endfor %}
   </aside>
   <div class="main">
     <div class="top"><div><button class="btn sm alt menu" id="menu" type="button">☰ Menu</button> <h1 style="display:inline">{{ self.title() }}</h1></div>
-      <div class="who">{{ g.user.name }} · <span class="badge">{{ 'Administrator' if admin else 'Student' }}</span></div></div>
+      <div class="who"><a href="{{ url_for('student.notifications') }}" title="Notifications" style="text-decoration:none">🔔{% if unread_count() %}<span class="cnt-top">{{ unread_count() }}</span>{% endif %}</a>
+        {% if g.user.avatar %}<img class="avatar" src="{{ url_for('static', filename='uploads/' + g.user.avatar) }}" alt="">{% endif %}{{ g.user.name }} · <span class="badge">{{ 'Administrator' if admin else user_types.get(g.user.user_type, 'Student') }}</span></div></div>
     <div class="content">
       {% for category, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ category }}">{{ msg }}</div>{% endfor %}
       {% block content %}{% endblock %}

@@ -2,12 +2,15 @@
 {% block title %}Browse Items{% endblock %}
 {% block content %}<div {% if not g.user %}class="wrap" style="padding-top:24px;padding-bottom:30px"{% endif %}>
 {% if not g.user %}<h1>Browse found items</h1>{% endif %}
-<form class="filters" method="get">
-  <input name="q" value="{{ a.get('q','') }}" placeholder="Search name, description or place" aria-label="Search">
+{% if g.user %}<div class="tabs"><a class="tab {{ 'on' if kind == 'found' }}" href="{{ url_for('student.browse', type='found') }}">Found items</a><a class="tab {{ 'on' if kind == 'lost' }}" href="{{ url_for('student.browse', type='lost') }}">Lost items</a><a class="tab" href="{{ url_for('campus_map') }}">🗺 Campus map</a></div>{% endif %}
+<form class="filters" method="get"><input type="hidden" name="type" value="{{ kind }}">
+  <div class="suggest" style="flex:1;min-width:200px"><input name="q" data-suggest="{{ url_for('api.suggest') }}" value="{{ a.get('q','') }}" placeholder="Search name, colour, brand or place" aria-label="Search" autocomplete="off" style="width:100%"></div>
   <select name="category" aria-label="Category"><option value="">All categories</option>{% for c in categories %}<option {{ 'selected' if c == a.get('category') }}>{{ c }}</option>{% endfor %}</select>
-  <input name="location" value="{{ a.get('location','') }}" placeholder="Location" aria-label="Location">
+  <select name="location_type" aria-label="Location type"><option value="">Any place type</option>{% for t in location_types %}<option {{ 'selected' if t == a.get('location_type') }}>{{ t }}</option>{% endfor %}</select>
+  <select name="building" aria-label="Building"><option value="">Any building</option>{% for b in buildings %}<option {{ 'selected' if b == a.get('building') }}>{{ b }}</option>{% endfor %}</select>
+  <input name="location" value="{{ a.get('location','') }}" placeholder="Room / place" aria-label="Location" style="max-width:150px">
   <input type="date" name="date_from" value="{{ a.get('date_from','') }}" aria-label="From date"><input type="date" name="date_to" value="{{ a.get('date_to','') }}" aria-label="To date">
-  <select name="status" aria-label="Status">{% for s, l in [('open','Available'),('claimed','Claimed'),('returned','Returned'),('all','Any status')] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ l }}</option>{% endfor %}</select>
+  <select name="status" aria-label="Status">{% for s, l in [('open','Available' if kind == 'found' else 'Still missing'),('claimed','Handover pending'),('returned','Returned' if kind == 'found' else 'Recovered'),('all','Any status')] %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ l }}</option>{% endfor %}</select>
   <button class="btn sm">Filter</button>
 </form>
 <div class="items">{% for it in items %}{{ item_card(it) }}{% else %}<p class="muted">No matching items.</p>{% endfor %}</div></div>{% endblock %}
